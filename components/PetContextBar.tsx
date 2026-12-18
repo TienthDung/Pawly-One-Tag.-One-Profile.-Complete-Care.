@@ -3,14 +3,16 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, type Href } from 'expo-router';
 import { PawPrint, Plus } from 'lucide-react-native';
 import { PetAvatar } from '@/components/PetAvatar';
-import { SpringPressable } from '@/components/MotionPrimitives';
-import { PawlyColors, PawlySpacing } from '@/constants/theme';
+import { GlassSurface } from '@/components/GlassSurface';
+import { DropletPressable, SpringPressable } from '@/components/MotionPrimitives';
+import { getPawlyPalette, PawlyColors, PawlySpacing } from '@/constants/theme';
 import { usePetStore } from '@/store/usePetStore';
+import { triggerHaptic } from '@/utils/haptics';
 
 interface PetContextBarProps {
   showHeader?: boolean;
-  showAdd?: boolean;
   title?: string;
+  showAddButton?: boolean;
 }
 
 /**
@@ -18,12 +20,14 @@ interface PetContextBarProps {
  */
 export function PetContextBar({
   showHeader = false,
-  showAdd = true,
   title = 'My Pets',
+  showAddButton = false,
 }: PetContextBarProps) {
   const pets = usePetStore((s) => s.pets);
   const selectedPetId = usePetStore((s) => s.selectedPetId);
   const selectPet = usePetStore((s) => s.selectPet);
+  const themeMode = usePetStore((s) => s.settings.themeMode);
+  const palette = getPawlyPalette(themeMode);
 
   const activePets = pets.filter((p) => !p.archived);
   const anyLost = activePets.some((p) => p.lostMode);
@@ -32,16 +36,23 @@ export function PetContextBar({
     <View style={styles.wrapper}>
       {showHeader && (
         <View style={styles.headerRow}>
-          <Text style={styles.headerTitle}>{title}</Text>
+          <Text style={[styles.headerTitle, { color: palette.textPrimary }]}>{title}</Text>
           <SpringPressable onPress={() => router.push('/pets' as Href)}>
-            <Text style={styles.seeAll}>See All</Text>
+            <Text style={[styles.seeAll, { color: palette.textMuted }]}>See All</Text>
           </SpringPressable>
         </View>
       )}
 
       <View style={styles.pinnedContainer}>
         {/* Pinned All Circle fixed on the left */}
-        <SpringPressable onPress={() => selectPet('all')} style={styles.pinnedAllCol}>
+        <DropletPressable
+          onPress={() => {
+            triggerHaptic('selection');
+            selectPet('all');
+          }}
+          onLongPress={() => router.push('/pets' as Href)}
+          style={styles.pinnedAllCol}
+        >
           <View
             style={[
               styles.circle,
@@ -53,17 +64,20 @@ export function PetContextBar({
               color="#FFFFFF"
               fill={selectedPetId === 'all' ? '#FFFFFF' : 'none'}
             />
-            {anyLost && <View style={styles.lostMiniDot} />}
+            {anyLost && (
+              <View style={[styles.lostMiniDot, { borderColor: palette.background }]} />
+            )}
           </View>
           <Text
             style={[
               styles.itemLabel,
+              { color: palette.textPrimary },
               selectedPetId === 'all' && styles.itemLabelActive,
             ]}
           >
             All
           </Text>
-        </SpringPressable>
+        </DropletPressable>
 
         {/* Scrollable Pet Circles */}
         <ScrollView
@@ -75,9 +89,15 @@ export function PetContextBar({
           {activePets.map((pet) => {
             const isSelected = selectedPetId === pet.id;
             return (
-              <SpringPressable
+              <DropletPressable
                 key={pet.id}
-                onPress={() => selectPet(pet.id)}
+                onPress={() => {
+                  triggerHaptic('selection');
+                  selectPet(pet.id);
+                }}
+                onLongPress={() =>
+                  router.push({ pathname: '/pets/[id]', params: { id: pet.id } })
+                }
                 style={styles.itemCol}
               >
                 <View
@@ -89,33 +109,52 @@ export function PetContextBar({
                   <PetAvatar
                     avatarUri={pet.avatarUri}
                     presetAvatar={pet.presetAvatar}
-                    accentColor={isSelected ? PawlyColors.primary : PawlyColors.neutral30}
+                    avatarIcon={pet.avatarIcon}
+                    accentColor={isSelected ? PawlyColors.primary : palette.border}
+                    iconColor={pet.accentColor}
                     size={56}
                     ringWidth={isSelected ? 2.5 : 1.5}
                     lostMode={pet.lostMode}
                   />
                 </View>
                 <Text
-                  style={[styles.itemLabel, isSelected && styles.itemLabelActive]}
+                  style={[
+                    styles.itemLabel,
+                    { color: palette.textPrimary },
+                    isSelected && styles.itemLabelActive,
+                  ]}
                   numberOfLines={1}
                 >
                   {pet.name}
                 </Text>
-              </SpringPressable>
+              </DropletPressable>
             );
           })}
 
-          {showAdd && (
-            <SpringPressable
-              onPress={() => router.push('/pets/new')}
+          {showAddButton && (
+            <DropletPressable
+              onPress={() => {
+                triggerHaptic('light');
+                router.push('/pets/new' as Href);
+              }}
               style={styles.itemCol}
-              accessibilityLabel="Add more pets"
+              accessibilityLabel="Add Pet"
+              accessibilityRole="button"
             >
-              <View style={styles.addCircle}>
-                <Plus size={26} color={PawlyColors.primary} strokeWidth={2.5} />
-              </View>
-              <Text style={styles.itemLabel}>Add more</Text>
-            </SpringPressable>
+              <GlassSurface
+                variant="pill"
+                borderRadius={28}
+                contentStyle={styles.addCircleInner}
+              >
+                <Plus size={24} color={PawlyColors.primary} strokeWidth={2.4} />
+              </GlassSurface>
+              <Text
+                style={[styles.itemLabel, { color: palette.textSecondary }]}
+                numberOfLines={1}
+              >
+                Add Pet
+              </Text>
+            </DropletPressable>
           )}
         </ScrollView>
       </View>
@@ -137,12 +176,10 @@ const styles = StyleSheet.create({
     fontSize: 16.5,
     fontWeight: '700',
     letterSpacing: -0.3,
-    color: PawlyColors.textPrimary,
   },
   seeAll: {
     fontSize: 13,
     fontWeight: '600',
-    color: PawlyColors.neutral50,
   },
   pinnedContainer: {
     flexDirection: 'row',
@@ -192,16 +229,6 @@ const styles = StyleSheet.create({
   petCircleSelected: {
     transform: [{ scale: 1.04 }],
   },
-  addCircle: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 2.5,
-    borderColor: PawlyColors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   lostMiniDot: {
     position: 'absolute',
     top: 2,
@@ -211,16 +238,20 @@ const styles = StyleSheet.create({
     borderRadius: 5,
     backgroundColor: PawlyColors.lostBorder,
     borderWidth: 2,
-    borderColor: '#FFFFFF',
   },
   itemLabel: {
     fontSize: 12.5,
     fontWeight: '500',
-    color: PawlyColors.textPrimary,
   },
   itemLabelActive: {
     fontWeight: '700',
     color: PawlyColors.primary,
+  },
+  addCircleInner: {
+    width: 56,
+    height: 56,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });
 

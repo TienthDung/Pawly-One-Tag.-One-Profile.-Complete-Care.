@@ -48,10 +48,7 @@ export default function ChatInboxScreen() {
             <SlideBackPressable style={styles.iconBtn}>
               <ArrowLeft size={20} color={PawlyColors.inkDark} />
             </SlideBackPressable>
-          <View>
-            <Text style={styles.helloLabel}>Hello,</Text>
-            <Text style={styles.userName}>{user.displayName.split(' ')[0]}</Text>
-          </View>
+          <Text style={styles.userName}>Messages</Text>
         </View>
         <View style={styles.headerRight}>
           <SpringPressable

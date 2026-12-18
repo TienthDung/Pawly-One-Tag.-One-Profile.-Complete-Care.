@@ -140,6 +140,7 @@ export function SmartTagSheet({ pet, onClose }: SmartTagSheetProps) {
                       <PetAvatar
                         avatarUri={pet.avatarUri}
                         presetAvatar={pet.presetAvatar}
+                        avatarIcon={pet.avatarIcon}
                         accentColor={pet.accentColor}
                         size={48}
                         ringWidth={2}

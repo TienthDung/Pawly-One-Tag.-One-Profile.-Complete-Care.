@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { PawlyColors } from '@/constants/theme';
 import type { DemoDogBreed } from '@/components/DemoDogAvatar';
+import type { PetAvatarIconKey } from '@/components/PetAvatar';
 
 export type SelectedPetFilter = string | 'all';
 
@@ -14,6 +15,7 @@ export interface PetProfile {
   gender: 'male' | 'female';
   accentColor: string;
   presetAvatar?: DemoDogBreed;
+  avatarIcon?: PetAvatarIconKey;
   avatarUri?: string;
   tagId: string;
   tagCode: string;
@@ -25,10 +27,13 @@ export interface PetProfile {
   archived?: boolean;
 }
 
+export type TaskPriority = 'urgent' | 'normal';
+
 export interface CareTask {
   id: string;
   title: string;
   category: 'feeding' | 'medication' | 'walk' | 'grooming';
+  priority?: TaskPriority;
   timeSlot: string;
   timeRange?: string;
   scheduledDate: string; // YYYY-MM-DD
@@ -64,6 +69,7 @@ export interface FamilyMember {
   petScope: 'all' | string[];
   avatarInitials: string;
   color: string;
+  status?: 'active' | 'pending';
   handle?: string;
   bio?: string;
   joinedLabel?: string;
@@ -110,6 +116,8 @@ export interface PrivacyRules {
 
 export type ChatCategory = 'family' | 'vet' | 'service' | 'support';
 
+export type ChatMessageStatus = 'sent' | 'delivered' | 'seen';
+
 export interface ChatMessage {
   id: string;
   roomId: string;
@@ -117,6 +125,10 @@ export interface ChatMessage {
   isMe: boolean;
   text: string;
   timestamp: string;
+  dateLabel?: string;
+  status?: ChatMessageStatus;
+  seenAt?: string;
+  reactions?: string[];
   imageUri?: string;
   richCard?: {
     type: 'vet-connect' | 'guest-care';
@@ -204,19 +216,39 @@ export interface PetStoreState {
 
   // Actions
   selectPet: (petId: SelectedPetFilter) => void;
-  addPet: (pet: Omit<PetProfile, 'id' | 'tagId' | 'tagCode'>) => string;
+  addPet: (
+    pet: Omit<PetProfile, 'id' | 'tagId' | 'tagCode'> & { tagCode?: string }
+  ) => string;
   updatePet: (petId: string, patch: Partial<PetProfile>) => void;
-  updatePetAvatar: (petId: string, payload: { avatarUri?: string; presetAvatar?: DemoDogBreed }) => void;
+  updatePetAvatar: (
+    petId: string,
+    payload: {
+      avatarUri?: string;
+      presetAvatar?: DemoDogBreed;
+      avatarIcon?: PetAvatarIconKey;
+    }
+  ) => void;
   toggleLostMode: (petId: string, value?: boolean) => void;
   setBulkLostMode: (petIds: string[], lostMode: boolean) => void;
   toggleCareTaskCheckIn: (taskId: string, petId: string) => void;
   toggleCareTaskAllPets: (taskId: string, petIds: string[]) => void;
+  restoreCareTaskCheckIns: (taskId: string, completedByPet: Record<string, boolean>) => void;
   addCareTask: (task: Omit<CareTask, 'id'>) => void;
+  updateCareTask: (taskId: string, patch: Partial<CareTask>) => void;
+  deleteCareTask: (taskId: string) => void;
+  restoreCareTask: (task: CareTask, index?: number) => void;
   addMedicalRecord: (record: Omit<MedicalRecord, 'id'>, targetPetIds?: string[]) => void;
-  inviteFamilyMember: (member: Omit<FamilyMember, 'id'>) => void;
+  inviteFamilyMember: (member: Omit<FamilyMember, 'id'>) => string;
+  updateFamilyMemberRole: (memberId: string, role: FamilyMember['role']) => void;
+  updateFamilyMemberStatus: (memberId: string, status: 'active' | 'pending') => void;
   toggleFollowMember: (memberId: string) => void;
   updatePrivacyRules: (patch: Partial<PrivacyRules>) => void;
-  sendChatMessage: (roomId: string, text: string, options?: { imageUri?: string; richCard?: ChatMessage['richCard'] }) => void;
+  sendChatMessage: (roomId: string, text: string, options?: { imageUri?: string; richCard?: ChatMessage['richCard'] }) => string;
+  toggleChatReaction: (roomId: string, messageId: string, emoji: string) => void;
+  markChatRoomSeen: (roomId: string) => void;
+  markChatMessageSeen: (roomId: string, messageId: string) => void;
+  deleteChatMessage: (roomId: string, messageId: string) => void;
+  restoreChatMessage: (roomId: string, message: ChatMessage, index?: number) => void;
   setPlan: (plan: SubscriptionPlanId) => void;
   addInvoice: (invoice: Omit<InvoiceItem, 'id'>) => void;
   signInMock: (userPatch?: Partial<AuthUser>) => void;
@@ -227,6 +259,8 @@ export interface PetStoreState {
   updateSettings: (patch: Partial<AppSettings>) => void;
   markNotificationRead: (id: string) => void;
   markAllNotificationsRead: () => void;
+  deleteNotification: (id: string) => void;
+  restoreNotification: (item: NotificationItem, index?: number) => void;
 }
 
 const initialPets: PetProfile[] = [
@@ -291,6 +325,7 @@ const initialCareTasks: CareTask[] = [
     id: 'task-breakfast',
     title: 'Breakfast',
     category: 'feeding',
+    priority: 'normal',
     timeSlot: '07:30',
     timeRange: '07:30 - 08:30',
     scheduledDate: '2026-12-18',
@@ -312,6 +347,7 @@ const initialCareTasks: CareTask[] = [
     id: 'task-walk-morning',
     title: 'Morning Walk',
     category: 'walk',
+    priority: 'normal',
     timeSlot: '08:30',
     timeRange: '08:30 - 09:00',
     scheduledDate: '2026-12-18',
@@ -331,6 +367,7 @@ const initialCareTasks: CareTask[] = [
     id: 'task-probiotic',
     title: 'Daily Probiotic',
     category: 'medication',
+    priority: 'urgent',
     timeSlot: '12:30',
     timeRange: '12:30 - 12:45',
     scheduledDate: '2026-12-18',
@@ -350,6 +387,7 @@ const initialCareTasks: CareTask[] = [
     id: 'task-dinner',
     title: 'Dinner',
     category: 'feeding',
+    priority: 'urgent',
     timeSlot: '18:30',
     timeRange: '18:30 - 19:15',
     scheduledDate: '2026-12-18',
@@ -371,6 +409,7 @@ const initialCareTasks: CareTask[] = [
     id: 'task-grooming',
     title: 'Coat Brushing',
     category: 'grooming',
+    priority: 'normal',
     timeSlot: '10:00',
     timeRange: '10:00 - 10:30',
     scheduledDate: '2026-12-19',
@@ -634,12 +673,36 @@ const initialChatRooms: ChatRoom[] = [
 const initialChatMessages: Record<string, ChatMessage[]> = {
   'room-family': [
     {
+      id: 'msg-f0',
+      roomId: 'room-family',
+      senderName: 'Dung Tran',
+      isMe: true,
+      text: 'Morning! Did Bo and Mit eat breakfast yet?',
+      timestamp: '07:32',
+      dateLabel: 'Today',
+      status: 'seen',
+      seenAt: '07:35',
+    },
+    {
       id: 'msg-f1',
       roomId: 'room-family',
       senderName: 'Linh Pham',
       isMe: false,
       text: 'Bo finished breakfast early today! Mit is waiting by the leash.',
       timestamp: '07:36',
+      dateLabel: 'Today',
+      reactions: ['❤️'],
+    },
+    {
+      id: 'msg-f2',
+      roomId: 'room-family',
+      senderName: 'Dung Tran',
+      isMe: true,
+      text: 'Awesome, I will take both out for the morning walk in 10 mins.',
+      timestamp: '07:38',
+      dateLabel: 'Today',
+      status: 'seen',
+      seenAt: '07:39',
     },
   ],
   'room-vet': [
@@ -649,7 +712,9 @@ const initialChatMessages: Record<string, ChatMessage[]> = {
       senderName: 'Dr. Minh Nguyen',
       isMe: false,
       text: 'Bo is due for Rabies Booster on Dec 28. Feel free to bring Mit along for a weight check.',
-      timestamp: 'Yesterday',
+      timestamp: '14:20',
+      dateLabel: 'Yesterday',
+      reactions: ['👍'],
     },
   ],
   'room-service': [
@@ -659,7 +724,8 @@ const initialChatMessages: Record<string, ChatMessage[]> = {
       senderName: 'Paws & Bubbles',
       isMe: false,
       text: 'Soc spa appointment confirmed for Saturday 10:00. We noted no dairy treats!',
-      timestamp: 'Dec 15',
+      timestamp: '09:15',
+      dateLabel: 'Dec 15',
     },
   ],
   'room-support': [
@@ -669,7 +735,8 @@ const initialChatMessages: Record<string, ChatMessage[]> = {
       senderName: 'Pawly Care Team',
       isMe: false,
       text: 'Welcome to Pawly! Tap any pet tag in Safety to test your Public Web Profile.',
-      timestamp: 'Dec 12',
+      timestamp: '11:00',
+      dateLabel: 'Dec 12',
     },
   ],
 };
@@ -740,11 +807,15 @@ export const usePetStore = create<PetStoreState>((set, get) => ({
   addPet: (petData) => {
     const id = `pet-${Date.now()}`;
     const shortCode = petData.name.slice(0, 3).toUpperCase() || 'PET';
+    const customTag = petData.tagCode?.trim();
     const newPet: PetProfile = {
       ...petData,
       id,
       tagId: `tag-${id}`,
-      tagCode: `PW-${shortCode}-${Math.floor(1000 + Math.random() * 9000)}`,
+      tagCode:
+        customTag && customTag.length > 0
+          ? customTag
+          : `PW-${shortCode}-${Math.floor(1000 + Math.random() * 9000)}`,
     };
     set((state) => ({
       pets: [...state.pets, newPet],
@@ -765,7 +836,8 @@ export const usePetStore = create<PetStoreState>((set, get) => ({
           ? {
               ...p,
               avatarUri: payload.avatarUri,
-              presetAvatar: payload.presetAvatar ?? p.presetAvatar,
+              presetAvatar: payload.presetAvatar,
+              avatarIcon: payload.avatarIcon,
             }
           : p
       ),
@@ -857,6 +929,13 @@ export const usePetStore = create<PetStoreState>((set, get) => ({
       };
     }),
 
+  restoreCareTaskCheckIns: (taskId, completedByPet) =>
+    set((state) => ({
+      careTasks: state.careTasks.map((task) =>
+        task.id === taskId ? { ...task, completedByPet } : task
+      ),
+    })),
+
   addCareTask: (taskData) =>
     set((state) => ({
       careTasks: [
@@ -864,6 +943,32 @@ export const usePetStore = create<PetStoreState>((set, get) => ({
         { ...taskData, id: `task-${Date.now()}` },
       ],
     })),
+
+  updateCareTask: (taskId, patch) =>
+    set((state) => ({
+      careTasks: state.careTasks.map((t) =>
+        t.id === taskId ? { ...t, ...patch } : t
+      ),
+    })),
+
+  deleteCareTask: (taskId) =>
+    set((state) => ({
+      careTasks: state.careTasks.filter((t) => t.id !== taskId),
+    })),
+
+  restoreCareTask: (task, index) =>
+    set((state) => {
+      if (state.careTasks.some((t) => t.id === task.id)) {
+        return state;
+      }
+      const next = [...state.careTasks];
+      if (typeof index === 'number' && index >= 0 && index <= next.length) {
+        next.splice(index, 0, task);
+      } else {
+        next.push(task);
+      }
+      return { careTasks: next };
+    }),
 
   addMedicalRecord: (record, targetPetIds) =>
     set((state) => {
@@ -879,13 +984,15 @@ export const usePetStore = create<PetStoreState>((set, get) => ({
       };
     }),
 
-  inviteFamilyMember: (member) =>
+  inviteFamilyMember: (member) => {
+    const id = `fam-${Date.now()}`;
     set((state) => ({
       familyMembers: [
         ...state.familyMembers,
         {
           ...member,
-          id: `fam-${Date.now()}`,
+          id,
+          status: member.status ?? 'pending',
           handle:
             member.handle ??
             `@${member.name.toLowerCase().replace(/[^a-z0-9]/g, '') || 'caregiver'}`,
@@ -897,6 +1004,22 @@ export const usePetStore = create<PetStoreState>((set, get) => ({
           isFollowing: member.isFollowing ?? false,
         },
       ],
+    }));
+    return id;
+  },
+
+  updateFamilyMemberRole: (memberId, role) =>
+    set((state) => ({
+      familyMembers: state.familyMembers.map((m) =>
+        m.id === memberId && m.role !== 'Owner' ? { ...m, role } : m
+      ),
+    })),
+
+  updateFamilyMemberStatus: (memberId, status) =>
+    set((state) => ({
+      familyMembers: state.familyMembers.map((m) =>
+        m.id === memberId ? { ...m, status } : m
+      ),
     })),
 
   toggleFollowMember: (memberId) =>
@@ -920,13 +1043,20 @@ export const usePetStore = create<PetStoreState>((set, get) => ({
 
   sendChatMessage: (roomId, text, options) => {
     const state = get();
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    const timeStr = `${hh}:${mm}`;
+    const msgId = `msg-${Date.now()}`;
     const userMsg: ChatMessage = {
-      id: `msg-${Date.now()}`,
+      id: msgId,
       roomId,
       senderName: state.user.displayName,
       isMe: true,
       text,
-      timestamp: 'Now',
+      timestamp: timeStr,
+      dateLabel: 'Today',
+      status: 'delivered',
       imageUri: options?.imageUri,
       richCard: options?.richCard,
     };
@@ -941,13 +1071,102 @@ export const usePetStore = create<PetStoreState>((set, get) => ({
           ? {
               ...r,
               lastMessage: text || 'Sent an attachment',
-              lastTimestamp: 'Now',
+              lastTimestamp: timeStr,
               unreadCount: 0,
             }
           : r
       ),
     }));
+    return msgId;
   },
+
+  toggleChatReaction: (roomId, messageId, emoji) =>
+    set((prev) => ({
+      chatMessages: {
+        ...prev.chatMessages,
+        [roomId]: (prev.chatMessages[roomId] ?? []).map((msg) => {
+          if (msg.id !== messageId) return msg;
+          const current = msg.reactions ?? [];
+          const exists = current.includes(emoji);
+          return {
+            ...msg,
+            reactions: exists
+              ? current.filter((e) => e !== emoji)
+              : [...current, emoji],
+          };
+        }),
+      },
+    })),
+
+  markChatRoomSeen: (roomId) =>
+    set((prev) => ({
+      chatRooms: prev.chatRooms.map((r) =>
+        r.id === roomId ? { ...r, unreadCount: 0 } : r
+      ),
+    })),
+
+  markChatMessageSeen: (roomId, messageId) => {
+    const now = new Date();
+    const seenAt = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    set((prev) => ({
+      chatMessages: {
+        ...prev.chatMessages,
+        [roomId]: (prev.chatMessages[roomId] ?? []).map((msg) =>
+          msg.id === messageId ? { ...msg, status: 'seen', seenAt } : msg
+        ),
+      },
+    }));
+  },
+
+  deleteChatMessage: (roomId, messageId) =>
+    set((prev) => {
+      const nextMsgs = (prev.chatMessages[roomId] ?? []).filter(
+        (m) => m.id !== messageId
+      );
+      const last = nextMsgs[nextMsgs.length - 1];
+      return {
+        chatMessages: {
+          ...prev.chatMessages,
+          [roomId]: nextMsgs,
+        },
+        chatRooms: prev.chatRooms.map((r) =>
+          r.id === roomId
+            ? {
+                ...r,
+                lastMessage: last ? last.text : 'No messages yet',
+                lastTimestamp: last ? last.timestamp : '',
+              }
+            : r
+        ),
+      };
+    }),
+
+  restoreChatMessage: (roomId, message, index) =>
+    set((prev) => {
+      const current = [...(prev.chatMessages[roomId] ?? [])];
+      if (current.some((m) => m.id === message.id)) return prev;
+      if (typeof index === 'number' && index >= 0 && index <= current.length) {
+        current.splice(index, 0, message);
+      } else {
+        current.push(message);
+      }
+      const last = current[current.length - 1];
+      return {
+        chatMessages: {
+          ...prev.chatMessages,
+          [roomId]: current,
+        },
+        chatRooms: prev.chatRooms.map((r) =>
+          r.id === roomId
+            ? {
+                ...r,
+                lastMessage: last ? last.text : '',
+                lastTimestamp: last ? last.timestamp : '',
+              }
+            : r
+        ),
+      };
+    }),
 
   setPlan: (plan) => set({ currentPlan: plan }),
 
@@ -1003,6 +1222,23 @@ export const usePetStore = create<PetStoreState>((set, get) => ({
     set((state) => ({
       notificationsInbox: state.notificationsInbox.map((n) => ({ ...n, read: true })),
     })),
+
+  deleteNotification: (id) =>
+    set((state) => ({
+      notificationsInbox: state.notificationsInbox.filter((n) => n.id !== id),
+    })),
+
+  restoreNotification: (item, index) =>
+    set((state) => {
+      const next = [...state.notificationsInbox];
+      if (next.some((n) => n.id === item.id)) return state;
+      if (typeof index === 'number' && index >= 0 && index <= next.length) {
+        next.splice(index, 0, item);
+      } else {
+        next.unshift(item);
+      }
+      return { notificationsInbox: next };
+    }),
 }));
 
 export default usePetStore;

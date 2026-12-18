@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
-import { ScreenHeader } from '@/components/ScreenHeader';
-import { PushScreenSlide, usePushSlideBack } from '@/components/FullScreenSlide';
+import { TopSheetSlide } from '@/components/TopSheetSlide';
+import { router } from 'expo-router';
 import { SlidingPillTabs, SpringPressable } from '@/components/MotionPrimitives';
 import { PawlySelect, PawlySelectOption } from '@/components/PawlySelect';
 import {
@@ -27,7 +27,6 @@ const CATEGORY_OPTIONS: PawlySelectOption<MedicalCategory>[] = [
 ];
 
 function AddHealthRecordForm() {
-  const slideBack = usePushSlideBack();
   const { petId: initialPetParam } = useLocalSearchParams<{ petId?: string }>();
   const { pets, selectedPetId, settings, addMedicalRecord, updatePet } = usePetStore();
   const palette = getPawlyPalette(settings.themeMode);
@@ -61,9 +60,9 @@ function AddHealthRecordForm() {
   const [weightInput, setWeightInput] = useState('');
   const [notes, setNotes] = useState('');
 
-  const handleSave = () => {
+  const handleSave = (): boolean => {
     const targetPetId = petId || activePets[0]?.id;
-    if (!targetPetId) return;
+    if (!targetPetId) return false;
 
     const parsedWeight = Number(weightInput.replace(',', '.'));
     const hasValidWeight =
@@ -86,12 +85,19 @@ function AddHealthRecordForm() {
       updatePet(targetPetId, { weightKg: parsedWeight });
     }
 
-    slideBack();
+    return true;
+  };
+
+  const handleSaveFromBottom = () => {
+    const ok = handleSave();
+    if (ok !== false && router.canGoBack()) {
+      router.back();
+    }
   };
 
   return (
-    <View style={[styles.screen, { backgroundColor: palette.background }]}>
-      <ScreenHeader title="Add Health Record" />
+    <TopSheetSlide title="Add Health Record" onDone={handleSave}>
+      <View style={[styles.screen, { backgroundColor: 'transparent' }]}>
 
       <ScrollView
         style={{ flex: 1 }}
@@ -284,21 +290,18 @@ function AddHealthRecordForm() {
             />
           </View>
 
-          <SpringPressable style={[styles.saveBtn, PawlyShadow.floating]} onPress={handleSave}>
+          <SpringPressable style={[styles.saveBtn, PawlyShadow.floating]} onPress={handleSaveFromBottom}>
             <Text style={styles.saveText}>Save</Text>
           </SpringPressable>
         </View>
       </ScrollView>
-    </View>
+      </View>
+    </TopSheetSlide>
   );
 }
 
 export default function AddHealthRecordScreen() {
-  return (
-    <PushScreenSlide>
-      <AddHealthRecordForm />
-    </PushScreenSlide>
-  );
+  return <AddHealthRecordForm />;
 }
 
 const styles = StyleSheet.create({

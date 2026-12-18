@@ -14,6 +14,8 @@ import {
 } from 'lucide-react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { PushScreenSlide } from '@/components/FullScreenSlide';
+import { GlassSurface } from '@/components/GlassSurface';
+import { PawlyAmbientBackground } from '@/components/PawlyAmbientBackground';
 import { PawlySelect } from '@/components/PawlySelect';
 import { PawlySwitch } from '@/components/PawlySwitch';
 import { SpringPressable, StaggerCard } from '@/components/MotionPrimitives';
@@ -72,6 +74,7 @@ export default function SettingsIndexScreen() {
   return (
     <PushScreenSlide>
       <View style={[styles.screen, { backgroundColor: palette.background }]}>
+      <PawlyAmbientBackground />
       <ScreenHeader title="Settings" />
 
       <ScrollView
@@ -83,46 +86,46 @@ export default function SettingsIndexScreen() {
         <StaggerCard index={0}>
           <SpringPressable
             onPress={() => router.push('/settings/account' as Href)}
-            style={[
-              styles.accountCard,
-              PawlyShadow.card,
-              { backgroundColor: palette.surface, borderColor: palette.border },
-            ]}
+            scaleTo={0.97}
           >
-            <View style={styles.miniAvatar}>
-              {user.avatarUri ? (
-                <Image source={{ uri: user.avatarUri }} style={styles.miniAvatarImg} />
-              ) : (
-                <LinearGradient
-                  colors={[PawlyColors.primary300, PawlyColors.primary500]}
-                  style={styles.miniAvatarGrad}
-                >
-                  <Text style={styles.miniInitials}>{initials}</Text>
-                </LinearGradient>
-              )}
-            </View>
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text style={[styles.accountName, { color: palette.textPrimary }]} numberOfLines={1}>
-                {user.displayName}
-              </Text>
-              <Text style={[styles.accountSub, { color: palette.textSecondary }]} numberOfLines={1}>
-                {user.email}
-              </Text>
-            </View>
-            <ChevronRight size={18} color={palette.textMuted} />
+            <GlassSurface
+              variant="card"
+              borderRadius={PawlyRadius.card}
+              contentStyle={[styles.accountCard, { borderWidth: 0 }]}
+            >
+              <View style={styles.miniAvatar}>
+                {user.avatarUri ? (
+                  <Image source={{ uri: user.avatarUri }} style={styles.miniAvatarImg} />
+                ) : (
+                  <LinearGradient
+                    colors={[PawlyColors.primary300, PawlyColors.primary500]}
+                    style={styles.miniAvatarGrad}
+                  >
+                    <Text style={styles.miniInitials}>{initials}</Text>
+                  </LinearGradient>
+                )}
+              </View>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={[styles.accountName, { color: palette.textPrimary }]} numberOfLines={1}>
+                  {user.displayName}
+                </Text>
+                <Text style={[styles.accountSub, { color: palette.textSecondary }]} numberOfLines={1}>
+                  {user.email}
+                </Text>
+              </View>
+              <ChevronRight size={18} color={palette.textMuted} />
+            </GlassSurface>
           </SpringPressable>
         </StaggerCard>
 
         {/* Notifications Card — Lucian UX/UI #023 */}
         <StaggerCard index={1}>
-          <Animated.View
-            layout={LinearTransition.springify().damping(18)}
-            style={[
-              styles.card,
-              PawlyShadow.card,
-              { backgroundColor: palette.surface, borderColor: palette.border },
-            ]}
-          >
+          <Animated.View layout={LinearTransition.springify().damping(18)}>
+            <GlassSurface
+              variant="card"
+              borderRadius={PawlyRadius.card}
+              contentStyle={[styles.card, { borderWidth: 0 }]}
+            >
             <View style={styles.cardHeaderRow}>
               <Text style={[styles.cardTitle, { color: palette.textPrimary }]}>
                 Notifications
@@ -210,19 +213,18 @@ export default function SettingsIndexScreen() {
                 </Text>
               </SpringPressable>
             </View>
+            </GlassSurface>
           </Animated.View>
         </StaggerCard>
 
-        {/* Preferences Card — Lucian UX/UI #031 Dropdowns + Dark/Light Theme */}
+        {/* Preferences Card — Dropdowns + Dark/Light Theme */}
         <StaggerCard index={2}>
-          <Animated.View
-            layout={LinearTransition.springify().damping(18)}
-            style={[
-              styles.card,
-              PawlyShadow.card,
-              { backgroundColor: palette.surface, borderColor: palette.border, gap: 10 },
-            ]}
-          >
+          <Animated.View layout={LinearTransition.springify().damping(18)}>
+            <GlassSurface
+              variant="card"
+              borderRadius={PawlyRadius.card}
+              contentStyle={[styles.card, { borderWidth: 0, gap: 10 }]}
+            >
             <Text style={[styles.cardTitle, { color: palette.textPrimary, marginBottom: 4 }]}>
               Preferences
             </Text>
@@ -268,17 +270,16 @@ export default function SettingsIndexScreen() {
               }
               onChange={(themeMode) => updateSettings({ themeMode })}
             />
+            </GlassSurface>
           </Animated.View>
         </StaggerCard>
 
         {/* Privacy & Security Card */}
         <StaggerCard index={3}>
-          <View
-            style={[
-              styles.card,
-              PawlyShadow.card,
-              { backgroundColor: palette.surface, borderColor: palette.border },
-            ]}
+          <GlassSurface
+            variant="card"
+            borderRadius={PawlyRadius.card}
+            contentStyle={[styles.card, { borderWidth: 0 }]}
           >
             <Text style={[styles.cardTitle, { color: palette.textPrimary, marginBottom: 8 }]}>
               Privacy & Security
@@ -320,7 +321,7 @@ export default function SettingsIndexScreen() {
               </View>
               <ChevronRight size={18} color={palette.textMuted} />
             </SpringPressable>
-          </View>
+          </GlassSurface>
         </StaggerCard>
 
         <Text style={[styles.versionFoot, { color: palette.textMuted }]}>

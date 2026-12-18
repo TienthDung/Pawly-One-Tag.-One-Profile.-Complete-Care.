@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
-import { Archive, ChevronRight, Plus, Search } from 'lucide-react-native';
+import { Archive, ChevronRight, Search } from 'lucide-react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { PushScreenSlide } from '@/components/FullScreenSlide';
 import { PetAvatar } from '@/components/PetAvatar';
@@ -25,14 +25,6 @@ export default function PetsIndexScreen() {
       <ScreenHeader
         title="My Pets"
         subtitle={`${pets.filter((p) => !p.archived).length} active profiles`}
-        rightElement={
-          <SpringPressable
-            style={styles.addIcon}
-            onPress={() => router.push('/pets/new')}
-          >
-            <Plus size={18} color="#FFFFFF" />
-          </SpringPressable>
-        }
       />
 
       <ScrollView contentContainerStyle={styles.content}>
@@ -66,6 +58,7 @@ export default function PetsIndexScreen() {
                 <PetAvatar
                   avatarUri={pet.avatarUri}
                   presetAvatar={pet.presetAvatar}
+                  avatarIcon={pet.avatarIcon}
                   accentColor={pet.accentColor}
                   size={54}
                   ringWidth={2.5}
@@ -99,14 +92,6 @@ export default function PetsIndexScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: PawlyColors.background },
-  addIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 13,
-    backgroundColor: PawlyColors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   content: { padding: PawlySpacing.lg, gap: PawlySpacing.lg, paddingBottom: 40 },
   searchWrap: {
     flexDirection: 'row',

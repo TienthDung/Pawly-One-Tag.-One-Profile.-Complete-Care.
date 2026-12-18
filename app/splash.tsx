@@ -92,10 +92,10 @@ export default function PawlySplashScreen() {
     <Pressable style={styles.root} onPress={navigateNext}>
       <StatusBar style="light" />
       <LinearGradient
-        colors={['#FFE0B8', '#FFB980', '#FF9F63']}
-        locations={[0, 0.45, 1]}
-        start={{ x: 0.2, y: 0 }}
-        end={{ x: 0.8, y: 1 }}
+        colors={['#F59245', '#F8B27A', '#FDE1C9', '#FFFFFF']}
+        locations={[0, 0.44, 0.78, 1]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 0.85, y: 1 }}
         style={styles.gradient}
       >
         {/* Subtle decorative paw prints & sparkles */}
@@ -134,6 +134,8 @@ export default function PawlySplashScreen() {
                 objectFit: 'contain',
                 backgroundColor: 'transparent',
                 pointerEvents: 'none',
+                // Trim only the thin dark artifact along the outermost right edge of the WebM frame
+                clipPath: 'inset(0% 3% 0% 0%)',
               },
             })
           ) : (
@@ -169,7 +171,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
   },
   logoShadow: {
-    transform: [{ scale: 1.28 }],
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...Platform.select({
+      web: {
+        filter: 'drop-shadow(0px 6px 16px rgba(180, 92, 34, 0.16))',
+      } as object,
+      default: {},
+    }),
   },
   slogan: {
     fontSize: 15.5,
@@ -202,10 +211,11 @@ const styles = StyleSheet.create({
   },
   dogContainer: {
     position: 'absolute',
-    left: -12,
-    bottom: -4,
-    width: 245,
-    height: 245,
+    left: -20,
+    bottom: -44,
+    width: 296,
+    height: 296,
+    overflow: 'hidden',
   },
   dogVideo: {
     width: '100%',

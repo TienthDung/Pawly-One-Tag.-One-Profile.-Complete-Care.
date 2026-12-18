@@ -1,7 +1,10 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
+  AccessibilityInfo,
   Image,
   Modal,
+  PanResponder,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -12,7 +15,18 @@ import {
 import { router, type Href } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { SlideInDown } from 'react-native-reanimated';
+import Svg, { Path, Rect } from 'react-native-svg';
+import Animated, {
+  Easing,
+  runOnJS,
+  SlideInDown,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withSequence,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 import {
   AlertTriangle,
   ArrowRight,
@@ -28,16 +42,21 @@ import {
 } from 'lucide-react-native';
 import { PetContextBar } from '@/components/PetContextBar';
 import { PetAvatar } from '@/components/PetAvatar';
+import { GlassSurface } from '@/components/GlassSurface';
+import { PawlyAmbientBackground } from '@/components/PawlyAmbientBackground';
+import { SwipeableTaskRow } from '@/components/SwipeableTaskRow';
+import { FloatingUndoToast } from '@/components/FloatingUndoToast';
 import { DirectionalTabScene, FullScreenSlideOverlay } from '@/components/FullScreenSlide';
-import { SpringPressable, StaggerCard } from '@/components/MotionPrimitives';
+import { DropletPressable, SpringPressable, StaggerCard } from '@/components/MotionPrimitives';
 import {
-  LiquidGlassStyles,
+  getPawlyPalette,
   PawlyColors,
   PawlyRadius,
   PawlyShadow,
   PawlySpacing,
 } from '@/constants/theme';
 import { CareTask, PetProfile, usePetStore } from '@/store/usePetStore';
+import { triggerHaptic } from '@/utils/haptics';
 
 type SortOption = 'nearest' | 'latest' | 'pending';
 
@@ -51,16 +70,112 @@ function formatDatePill(isoDate: string): string {
   return `${d}.${m}.${y.slice(2)}`;
 }
 
+function AnimatedQrScanButton({ onPress }: { onPress: () => void }) {
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const scanY = useSharedValue(-12);
+  const beamOpacity = useSharedValue(0.65);
+
+  useEffect(() => {
+    AccessibilityInfo.isReduceMotionEnabled().then(setReducedMotion);
+  }, []);
+
+  useEffect(() => {
+    if (reducedMotion) {
+      scanY.value = 0;
+      beamOpacity.value = 0.85;
+      return;
+    }
+    scanY.value = withRepeat(
+      withSequence(
+        withTiming(12, { duration: 1150, easing: Easing.inOut(Easing.ease) }),
+        withTiming(-12, { duration: 1150, easing: Easing.inOut(Easing.ease) })
+      ),
+      -1,
+      false
+    );
+    beamOpacity.value = withRepeat(
+      withSequence(
+        withTiming(1, { duration: 1150, easing: Easing.inOut(Easing.ease) }),
+        withTiming(0.6, { duration: 1150, easing: Easing.inOut(Easing.ease) })
+      ),
+      -1,
+      false
+    );
+  }, [reducedMotion, scanY, beamOpacity]);
+
+  const beamStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: scanY.value }],
+    opacity: beamOpacity.value,
+  }));
+
+  return (
+    <DropletPressable
+      onPress={() => {
+        triggerHaptic('light');
+        onPress();
+      }}
+      onLongPress={onPress}
+      accessibilityLabel="Quick scan Smart Tag QR"
+      style={styles.qrEtchedBtn}
+    >
+      <Svg width={44} height={44} viewBox="0 0 40 40" fill="none">
+        {/* Solid dark ink corner viewfinder brackets printed onto panel */}
+        <Path
+          d="M4.5 12V7.2A2.7 2.7 0 0 1 7.2 4.5H12M28 4.5h4.8a2.7 2.7 0 0 1 2.7 2.7V12M35.5 28v4.8a2.7 2.7 0 0 1-2.7 2.7H28M12 35.5H7.2a2.7 2.7 0 0 1-2.7-2.7V28"
+          stroke="#141416"
+          strokeWidth={2.2}
+          strokeLinecap="round"
+        />
+        {/* Solid dark ink QR glyph */}
+        <Rect
+          x={10}
+          y={10}
+          width={7.6}
+          height={7.6}
+          rx={1.6}
+          stroke="#141416"
+          strokeWidth={2}
+        />
+        <Rect
+          x={22.4}
+          y={10}
+          width={7.6}
+          height={7.6}
+          rx={1.6}
+          stroke="#141416"
+          strokeWidth={2}
+        />
+        <Rect
+          x={10}
+          y={22.4}
+          width={7.6}
+          height={7.6}
+          rx={1.6}
+          stroke="#141416"
+          strokeWidth={2}
+        />
+        <Rect x={22.4} y={22.4} width={3} height={3} rx={0.6} fill="#141416" />
+        <Rect x={27} y={22.4} width={3} height={3} rx={0.6} fill="#141416" />
+        <Rect x={22.4} y={27} width={3} height={3} rx={0.6} fill="#141416" />
+        <Rect x={27} y={27} width={3} height={3} rx={0.6} fill="#141416" />
+      </Svg>
+      <Animated.View style={[styles.qrLaserBeam, beamStyle]} pointerEvents="none" />
+    </DropletPressable>
+  );
+}
+
 function ChecklistCard({
   task,
   taskPets,
   allDone,
+  palette,
   onOpenCheckIn,
   onQuickToggleAll,
 }: {
   task: CareTask;
   taskPets: PetProfile[];
   allDone: boolean;
+  palette: ReturnType<typeof getPawlyPalette>;
   onOpenCheckIn: () => void;
   onQuickToggleAll: () => void;
 }) {
@@ -69,20 +184,30 @@ function ChecklistCard({
   const dateLabel = formatDatePill(task.scheduledDate);
 
   return (
-    <SpringPressable
-      onPress={onOpenCheckIn}
-      style={[styles.checklistCard, PawlyShadow.card]}
+    <GlassSurface
+      variant="card"
+      borderRadius={18}
+      bordered={false}
+      contentStyle={styles.checklistCardInner}
     >
       {/* Top Row: Time & Title stacked closely on left | Overlapping Pet Avatars on right */}
-      <View style={styles.cardTopRow}>
+      <DropletPressable
+        onPress={onOpenCheckIn}
+        onLongPress={onOpenCheckIn}
+        style={styles.cardTopRow}
+        scaleTo={0.975}
+      >
         <View style={styles.cardTitleGroup}>
           <View style={styles.timeRow}>
-            <Clock size={13.5} color={MUTED_INK} strokeWidth={2} />
-            <Text style={styles.timeRangeText}>
+            <Clock size={13.5} color={palette.textSecondary} strokeWidth={2} />
+            <Text style={[styles.timeRangeText, { color: palette.textSecondary }]}>
               {task.timeRange ?? task.timeSlot}
             </Text>
           </View>
-          <Text style={styles.checklistTitle} numberOfLines={1}>
+          <Text
+            style={[styles.checklistTitle, { color: palette.textPrimary }]}
+            numberOfLines={1}
+          >
             {task.title}
           </Text>
         </View>
@@ -91,11 +216,16 @@ function ChecklistCard({
           {visiblePets.map((pet, i) => (
             <View
               key={pet.id}
-              style={[styles.miniAvatarCircle, i > 0 && { marginLeft: -9 }]}
+              style={[
+                styles.miniAvatarCircle,
+                { borderColor: palette.surface },
+                i > 0 && { marginLeft: -9 },
+              ]}
             >
               <PetAvatar
                 avatarUri={pet.avatarUri}
                 presetAvatar={pet.presetAvatar}
+                avatarIcon={pet.avatarIcon}
                 accentColor={pet.accentColor}
                 size={26}
                 ringWidth={1.5}
@@ -103,41 +233,214 @@ function ChecklistCard({
             </View>
           ))}
           {extraCount > 0 && (
-            <View style={styles.extraBadge}>
-              <Text style={styles.extraBadgeText}>+{extraCount}</Text>
+            <View
+              style={[
+                styles.extraBadge,
+                {
+                  backgroundColor: palette.surfaceWarm,
+                  borderColor: palette.surface,
+                },
+              ]}
+            >
+              <Text style={[styles.extraBadgeText, { color: palette.textSecondary }]}>
+                +{extraCount}
+              </Text>
             </View>
           )}
         </View>
-      </View>
+      </DropletPressable>
 
       {/* Bottom Row: Equal-sized Date & Duration Pills | Circular Orange ↗ Action */}
       <View style={styles.cardBottomRow}>
         <View style={styles.pillsRow}>
-          <SpringPressable
-            onPress={onQuickToggleAll}
-            style={[styles.equalPill, styles.primaryPill, allDone && styles.donePill]}
+          <DropletPressable
+            onPress={() => {
+              triggerHaptic(allDone ? 'light' : 'success');
+              onQuickToggleAll();
+            }}
+            onLongPress={onQuickToggleAll}
+            scaleTo={0.93}
+            style={[
+              styles.equalPill,
+              styles.primaryPill,
+              allDone && { backgroundColor: palette.vetVerifiedText },
+            ]}
           >
             <Text style={styles.primaryPillText}>
               {allDone ? 'Done ✓' : dateLabel}
             </Text>
-          </SpringPressable>
+          </DropletPressable>
 
           {task.durationLabel ? (
-            <View style={[styles.equalPill, styles.softPill]}>
-              <Text style={styles.softPillText}>{task.durationLabel}</Text>
+            <View
+              style={[
+                styles.equalPill,
+                { backgroundColor: palette.surfaceWarm },
+              ]}
+            >
+              <Text style={[styles.softPillText, { color: palette.textSecondary }]}>
+                {task.durationLabel}
+              </Text>
             </View>
           ) : null}
         </View>
 
-        <SpringPressable
-          onPress={onOpenCheckIn}
+        <DropletPressable
+          onPress={() => {
+            triggerHaptic('light');
+            onOpenCheckIn();
+          }}
+          onLongPress={onOpenCheckIn}
+          scaleTo={0.9}
           style={styles.arrowCircle}
           accessibilityLabel={`Check in ${task.title}`}
         >
           <ArrowUpRight size={16} color="#FFFFFF" strokeWidth={2.4} />
-        </SpringPressable>
+        </DropletPressable>
       </View>
-    </SpringPressable>
+    </GlassSurface>
+  );
+}
+
+function TaskCheckInSheetBody({
+  task,
+  activePets,
+  scopedPetIds,
+  palette,
+  onTogglePet,
+  onClose,
+}: {
+  task: CareTask;
+  activePets: PetProfile[];
+  scopedPetIds: Set<string>;
+  palette: ReturnType<typeof getPawlyPalette>;
+  onTogglePet: (taskId: string, petId: string) => void;
+  onClose: () => void;
+}) {
+  const dragY = useSharedValue(0);
+
+  const panResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_evt, g) =>
+          g.dy > 6 && Math.abs(g.dy) > Math.abs(g.dx),
+        onPanResponderTerminationRequest: () => false,
+        onPanResponderMove: (_evt, g) => {
+          if (g.dy > 0) dragY.value = g.dy;
+        },
+        onPanResponderRelease: (_evt, g) => {
+          if (g.dy > 52 || g.vy > 0.65) {
+            triggerHaptic('light');
+            dragY.value = withTiming(220, { duration: 170 }, (finished) => {
+              if (finished) runOnJS(onClose)();
+            });
+          } else {
+            dragY.value = withSpring(0, { damping: 14, stiffness: 260 });
+          }
+        },
+        onPanResponderTerminate: () => {
+          dragY.value = withSpring(0, { damping: 14, stiffness: 260 });
+        },
+      }),
+    [dragY, onClose]
+  );
+
+  const sheetDragStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: dragY.value }],
+  }));
+
+  return (
+    <Animated.View style={sheetDragStyle} {...panResponder.panHandlers}>
+      <GlassSurface
+        variant="sheet"
+        style={styles.checkInGlassShell}
+        contentStyle={styles.checkInGlassInner}
+      >
+        <Pressable onPress={() => {}} style={{ gap: 12 }}>
+          <View style={styles.sheetHandleDark} />
+          <View style={styles.sheetHeader}>
+            <View>
+              <Text style={[styles.sheetTime, { color: palette.textSecondary }]}>
+                {formatDatePill(task.scheduledDate)} • {task.timeRange ?? task.timeSlot}
+              </Text>
+              <Text style={[styles.sheetTitle, { color: palette.textPrimary }]}>
+                {task.title}
+              </Text>
+            </View>
+            <DropletPressable onPress={onClose} style={styles.closeIcon} scaleTo={0.88}>
+              <X size={20} color={palette.textMuted} />
+            </DropletPressable>
+          </View>
+
+          <View style={styles.sheetList}>
+            {task.petIds
+              .filter((pid) => scopedPetIds.has(pid))
+              .map((pid) => {
+                const pet = activePets.find((p) => p.id === pid);
+                if (!pet) return null;
+                const done = Boolean(task.completedByPet[pid]);
+                return (
+                  <DropletPressable
+                    key={pid}
+                    onPress={() => {
+                      triggerHaptic(done ? 'light' : 'success');
+                      onTogglePet(task.id, pid);
+                    }}
+                    onLongPress={() => onTogglePet(task.id, pid)}
+                    scaleTo={0.97}
+                    style={[
+                      styles.checkRow,
+                      {
+                        backgroundColor:
+                          palette.mode === 'dark'
+                            ? 'rgba(255,255,255,0.05)'
+                            : 'rgba(255,255,255,0.72)',
+                        borderColor: palette.border,
+                      },
+                      done && {
+                        backgroundColor: palette.surfaceWarm,
+                        borderColor: PawlyColors.primary,
+                      },
+                    ]}
+                  >
+                    <PetAvatar
+                      avatarUri={pet.avatarUri}
+                      presetAvatar={pet.presetAvatar}
+                      avatarIcon={pet.avatarIcon}
+                      accentColor={pet.accentColor}
+                      size={36}
+                      ringWidth={2}
+                    />
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.checkPetName, { color: palette.textPrimary }]}>
+                        {pet.name}
+                      </Text>
+                      <Text
+                        style={[styles.checkNote, { color: palette.textSecondary }]}
+                        numberOfLines={1}
+                      >
+                        {task.portionNotes[pid] || 'Standard routine'}
+                      </Text>
+                    </View>
+                    <View
+                      style={[
+                        styles.checkBox,
+                        {
+                          backgroundColor: palette.surface,
+                          borderColor: palette.textMuted,
+                        },
+                        done && styles.checkBoxDone,
+                      ]}
+                    >
+                      {done && <Check size={13} color="#FFFFFF" strokeWidth={3} />}
+                    </View>
+                  </DropletPressable>
+                );
+              })}
+          </View>
+        </Pressable>
+      </GlassSurface>
+    </Animated.View>
   );
 }
 
@@ -150,15 +453,25 @@ export default function HomeTabScreen() {
     medicalRecords,
     notificationsInbox,
     user,
+    settings,
     toggleCareTaskCheckIn,
     toggleCareTaskAllPets,
+    deleteCareTask,
+    restoreCareTask,
     chatRooms,
   } = usePetStore();
+  const palette = getPawlyPalette(settings.themeMode);
+  const isDark = palette.mode === 'dark';
 
   const [searchQuery, setSearchQuery] = useState('');
   const [moreOpen, setMoreOpen] = useState(false);
   const [sortBy, setSortBy] = useState<SortOption>('nearest');
   const [activeTask, setActiveTask] = useState<CareTask | null>(null);
+  const [deletedToast, setDeletedToast] = useState<{
+    task: CareTask;
+    index: number;
+    stamp: number;
+  } | null>(null);
 
   const activePets = pets.filter((p) => !p.archived);
   const scopedPets =
@@ -255,6 +568,21 @@ export default function HomeTabScreen() {
     ? careTasks.find((t) => t.id === activeTask.id) ?? activeTask
     : null;
 
+  const handleDeleteTask = (task: CareTask) => {
+    const idx = careTasks.findIndex((t) => t.id === task.id);
+    if (activeTask?.id === task.id) {
+      setActiveTask(null);
+    }
+    deleteCareTask(task.id);
+    setDeletedToast({ task, index: idx, stamp: Date.now() });
+  };
+
+  const handleUndoDelete = () => {
+    if (!deletedToast) return;
+    restoreCareTask(deletedToast.task, deletedToast.index);
+    setDeletedToast(null);
+  };
+
   const renderTaskItem = (task: CareTask) => {
     const taskScopedIds = task.petIds.filter((pid) => scopedPetIds.has(pid));
     const taskPets = taskScopedIds
@@ -265,20 +593,34 @@ export default function HomeTabScreen() {
       taskScopedIds.every((pid) => Boolean(task.completedByPet[pid]));
 
     return (
-      <ChecklistCard
+      <SwipeableTaskRow
         key={task.id}
-        task={task}
-        taskPets={taskPets}
-        allDone={allTaskDone}
-        onOpenCheckIn={() => setActiveTask(task)}
-        onQuickToggleAll={() => toggleCareTaskAllPets(task.id, taskScopedIds)}
-      />
+        onDelete={() => handleDeleteTask(task)}
+        dropletColor={isDark ? 'rgba(32, 32, 40, 0.80)' : 'rgba(255, 255, 255, 0.76)'}
+      >
+        <ChecklistCard
+          task={task}
+          taskPets={taskPets}
+          allDone={allTaskDone}
+          palette={palette}
+          onOpenCheckIn={() => setActiveTask(task)}
+          onQuickToggleAll={() => toggleCareTaskAllPets(task.id, taskScopedIds)}
+        />
+      </SwipeableTaskRow>
     );
   };
 
   return (
     <DirectionalTabScene tabKey="home">
-      <View style={styles.screen}>
+      <View
+        style={[
+          styles.screen,
+          { backgroundColor: isDark ? palette.background : '#FFFFFF' },
+        ]}
+      >
+      {/* Nearly-white backdrop with ultra-light orange ambient spots behind white blur glass */}
+      <PawlyAmbientBackground />
+
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.content}
@@ -293,8 +635,8 @@ export default function HomeTabScreen() {
             '#E67C32',
             PawlyColors.primary500,
             PawlyColors.primary,
-            PawlyColors.primary100,
-            '#FFFFFF',
+            isDark ? 'rgba(79, 43, 23, 0.4)' : 'rgba(252, 219, 193, 0.55)',
+            'rgba(255, 255, 255, 0)',
           ]}
           locations={[0, 0.28, 0.56, 0.82, 1]}
           start={{ x: 0.5, y: 0 }}
@@ -306,9 +648,11 @@ export default function HomeTabScreen() {
         >
           {/* Greeting Row */}
           <View style={styles.headerRow}>
-            <SpringPressable
+            <DropletPressable
               onPress={() => router.push('/(tabs)/profile')}
+              onLongPress={() => router.push('/settings' as Href)}
               style={styles.profileRow}
+              scaleTo={0.96}
             >
               <View style={[styles.ownerAvatar, PawlyShadow.floating]}>
                 {user.avatarUri ? (
@@ -332,133 +676,157 @@ export default function HomeTabScreen() {
                 <Text style={styles.welcomeLabel}>Welcome back</Text>
                 <Text style={styles.greeting}>Hi, {user.displayName.split(' ')[0]}</Text>
               </View>
-            </SpringPressable>
+            </DropletPressable>
 
             <View style={styles.headerActions}>
-              <SpringPressable
-                style={[styles.glassCircleBtn, LiquidGlassStyles.onOrange, styles.headerIconBtn]}
-                onPress={() => router.push('/chat' as Href)}
+              <DropletPressable
+                scaleTo={0.9}
+                onPress={() => {
+                  triggerHaptic('light');
+                  router.push('/chat' as Href);
+                }}
+                onLongPress={() => router.push('/chat' as Href)}
+                style={styles.headerBadgeAnchor}
               >
-                <MessageCircle size={19} color="#FFFFFF" strokeWidth={2.2} />
-                {unreadChats > 0 && (
-                  <View style={styles.countBadge}>
-                    <Text style={styles.countBadgeText}>
-                      {unreadChats > 9 ? '9+' : unreadChats}
-                    </Text>
+                <GlassSurface
+                  variant="onOrange"
+                  borderRadius={21}
+                  style={styles.glassCircleBtn}
+                  contentStyle={styles.glassCircleInner}
+                >
+                  <View style={styles.iconWithBadge}>
+                    <MessageCircle size={20} color="#FFFFFF" strokeWidth={2.1} />
+                    {unreadChats > 0 && (
+                      <View style={styles.countBadge}>
+                        <Text style={styles.countBadgeText}>
+                          {unreadChats > 9 ? '9+' : unreadChats}
+                        </Text>
+                      </View>
+                    )}
                   </View>
-                )}
-              </SpringPressable>
-              <SpringPressable
-                style={[styles.glassCircleBtn, LiquidGlassStyles.onOrange, styles.headerIconBtn]}
-                onPress={() => router.push('/notifications' as Href)}
+                </GlassSurface>
+              </DropletPressable>
+
+              <DropletPressable
+                scaleTo={0.9}
+                onPress={() => {
+                  triggerHaptic('light');
+                  router.push('/notifications' as Href);
+                }}
+                onLongPress={() => router.push('/notifications' as Href)}
+                style={styles.headerBadgeAnchor}
               >
-                <Bell size={19} color="#FFFFFF" strokeWidth={2.2} />
-                {unreadNotifs > 0 && (
-                  <View style={styles.countBadge}>
-                    <Text style={styles.countBadgeText}>
-                      {unreadNotifs > 9 ? '9+' : unreadNotifs}
-                    </Text>
+                <GlassSurface
+                  variant="onOrange"
+                  borderRadius={21}
+                  style={styles.glassCircleBtn}
+                  contentStyle={styles.glassCircleInner}
+                >
+                  <View style={styles.iconWithBadge}>
+                    <Bell size={20} color="#FFFFFF" strokeWidth={2.1} />
+                    {unreadNotifs > 0 && (
+                      <View style={styles.countBadge}>
+                        <Text style={styles.countBadgeText}>
+                          {unreadNotifs > 9 ? '9+' : unreadNotifs}
+                        </Text>
+                      </View>
+                    )}
                   </View>
-                )}
-              </SpringPressable>
+                </GlassSurface>
+              </DropletPressable>
             </View>
           </View>
 
-          {/* White Search Bar */}
-          <View style={[styles.searchPill, PawlyShadow.card]}>
-            <Search size={18} color={PawlyColors.neutral50} strokeWidth={1.9} />
+          {/* Frosted Blur Glass Search Bar */}
+          <GlassSurface
+            variant="pill"
+            borderRadius={23}
+            contentStyle={styles.searchPillInner}
+          >
+            <Search size={18} color={palette.textMuted} strokeWidth={1.9} />
             <TextInput
               value={searchQuery}
               onChangeText={setSearchQuery}
               placeholder="Search here..."
-              placeholderTextColor={PawlyColors.neutral50}
-              style={styles.searchInput}
+              placeholderTextColor={palette.textMuted}
+              style={[styles.searchInput, { color: palette.textPrimary }]}
             />
-          </View>
+          </GlassSurface>
 
-          {/* Featured Hero Frame */}
+          {/* Featured Blur Glass Hero Frame (long-press triggers haptic + Quick QR Scan) */}
           <StaggerCard index={0}>
-            {lostPets.length > 0 ? (
-              <SpringPressable
-                onPress={() => router.push('/(tabs)/safety')}
-                style={[styles.lostCard, LiquidGlassStyles.card]}
+            <DropletPressable
+              scaleTo={0.985}
+              onLongPress={() => router.push('/safety/scan-qr')}
+            >
+              <GlassSurface
+                variant="card"
+                borderRadius={22}
+                style={lostPets.length > 0 ? styles.heroGlassCardLost : undefined}
+                contentStyle={styles.heroGlassCard}
               >
-                <View style={styles.lostIconWrap}>
-                  <AlertTriangle size={22} color={PawlyColors.lostText} />
-                </View>
-                <View style={styles.flex1}>
-                  <Text style={styles.lostTitle}>
-                    Lost Mode Active ({lostPets.map((p) => p.name).join(', ')})
-                  </Text>
-                  <Text style={styles.lostSub}>
-                    Emergency contact & GPS unlocked
-                  </Text>
-                </View>
-              </SpringPressable>
-            ) : (
-              <View style={[styles.heroGlassCard, LiquidGlassStyles.card]}>
                 <View style={styles.heroTop}>
-                  <View style={styles.safePill}>
-                    <ShieldCheck size={14} color={PawlyColors.vetVerifiedText} />
-                    <Text style={styles.safePillText}>All Tags Protected</Text>
-                  </View>
-                  <SpringPressable
-                    onPress={() => router.push('/(tabs)/safety')}
-                    style={styles.heroLinkBtn}
-                  >
-                    <Text style={styles.heroLinkText}>Safety</Text>
-                    <ArrowRight size={13} color={PawlyColors.primary} />
-                  </SpringPressable>
+                  {lostPets.length > 0 ? (
+                    <DropletPressable
+                      onPress={() => router.push('/(tabs)/safety')}
+                      style={styles.safePill}
+                    >
+                      <AlertTriangle size={14} color={PawlyColors.lostText} />
+                      <Text style={styles.lostPillText}>Lost</Text>
+                    </DropletPressable>
+                  ) : (
+                    <View style={styles.safePill}>
+                      <ShieldCheck size={14} color={PawlyColors.vetVerifiedText} />
+                      <Text style={styles.safePillText}>All Tags Protected</Text>
+                    </View>
+                  )}
                 </View>
 
                 <View style={styles.heroMid}>
                   <View style={styles.flex1}>
-                    <Text style={styles.heroTitle}>
+                    <Text style={[styles.heroTitle, { color: palette.textPrimary }]}>
                       {selectedPetId === 'all'
-                        ? `${scopedPets.length} Pets Synced Today`
+                        ? `${scopedPets.length} Pets Synced`
                         : `${scopedPets[0]?.name}'s Daily Care`}
                     </Text>
-                    <Text style={styles.heroSub}>
+                    <Text style={[styles.heroSub, { color: palette.textMuted }]}>
                       {doneChecks} of {totalChecks} routines done ({progressPct}%)
                     </Text>
                   </View>
-                  <View style={styles.avatarStack}>
-                    {scopedPets.slice(0, 3).map((pet, i) => (
-                      <View
-                        key={pet.id}
-                        style={i > 0 ? styles.avatarOverlap : undefined}
-                      >
-                        <PetAvatar
-                          avatarUri={pet.avatarUri}
-                          presetAvatar={pet.presetAvatar}
-                          accentColor="#FFFFFF"
-                          size={40}
-                          ringWidth={2}
-                        />
-                      </View>
-                    ))}
-                  </View>
+                  <AnimatedQrScanButton
+                    onPress={() => router.push('/safety/scan-qr')}
+                  />
                 </View>
 
-                <View style={styles.progressTrack}>
-                  <View style={[styles.progressFill, { width: `${progressPct}%` }]} />
+                <View style={[styles.progressTrack, { backgroundColor: palette.primary50 }]}>
+                  <View
+                    style={[
+                      styles.progressFill,
+                      lostPets.length > 0 && { backgroundColor: PawlyColors.lostBorder },
+                      { width: `${progressPct}%` },
+                    ]}
+                  />
                 </View>
-              </View>
-            )}
+              </GlassSurface>
+            </DropletPressable>
           </StaggerCard>
         </LinearGradient>
 
         {/* My Pets Row */}
         <View style={styles.sectionBlock}>
-          <PetContextBar showHeader title="My Pets" />
+          <PetContextBar showHeader title="My Pets" showAddButton />
         </View>
 
         {/* Daily Checklist (Max 3 sorted nearest first + More button) */}
         <View style={styles.bodySection}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Daily Checklist</Text>
+            <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>
+              Daily Checklist
+            </Text>
             <SpringPressable onPress={() => router.push('/care/task-form')}>
-              <Text style={styles.seeAllLink}>+ Add Task</Text>
+              <Text style={[styles.seeAllLink, { color: palette.textMuted }]}>
+                + Add Task
+              </Text>
             </SpringPressable>
           </View>
 
@@ -475,8 +843,10 @@ export default function HomeTabScreen() {
               onPress={() => setMoreOpen(true)}
               style={styles.moreLinkBtn}
             >
-              <Text style={styles.moreLinkText}>More</Text>
-              <ArrowRight size={15} color={PawlyColors.inkDark} />
+              <Text style={[styles.moreLinkText, { color: palette.inkDark }]}>
+                More
+              </Text>
+              <ArrowRight size={15} color={palette.inkDark} />
             </SpringPressable>
           )}
         </View>
@@ -484,38 +854,62 @@ export default function HomeTabScreen() {
         {/* Upcoming Health (Max 3 cards, no See All, no health icon, More jumps to Health tab) */}
         <View style={styles.bodySection}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Upcoming Health</Text>
+            <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>
+              Upcoming Health
+            </Text>
           </View>
 
-          <View style={[styles.listCard, PawlyShadow.card]}>
+          <GlassSurface
+            variant="card"
+            borderRadius={PawlyRadius.card}
+            contentStyle={styles.listCardInner}
+          >
             {visibleHealthItems.map((item, idx) => (
-              <SpringPressable
+              <DropletPressable
                 key={item.id}
                 onPress={() => router.push('/(tabs)/health')}
-                style={[styles.radarRow, idx > 0 && styles.rowDivider]}
+                onLongPress={() =>
+                  router.push({
+                    pathname: '/health/pet/[petId]',
+                    params: { petId: item.pet.id },
+                  })
+                }
+                scaleTo={0.975}
+                style={[
+                  styles.radarRow,
+                  idx > 0 && [styles.rowDivider, { borderTopColor: palette.border }],
+                ]}
               >
                 <PetAvatar
                   avatarUri={item.pet.avatarUri}
                   presetAvatar={item.pet.presetAvatar}
+                  avatarIcon={item.pet.avatarIcon}
                   accentColor={PawlyColors.primary}
+                  iconColor={item.pet.accentColor}
                   size={42}
                   ringWidth={1.8}
                 />
                 <View style={styles.flex1}>
-                  <Text style={styles.radarTitle}>{item.title}</Text>
-                  <Text style={styles.radarSub}>Due {item.dueDate}</Text>
+                  <Text style={[styles.radarTitle, { color: palette.textPrimary }]}>
+                    {item.title}
+                  </Text>
+                  <Text style={[styles.radarSub, { color: palette.textMuted }]}>
+                    Due {item.dueDate}
+                  </Text>
                 </View>
-              </SpringPressable>
+              </DropletPressable>
             ))}
-          </View>
+          </GlassSurface>
 
           {hasMoreHealth && (
             <SpringPressable
               onPress={() => router.push('/(tabs)/health')}
               style={styles.moreLinkBtn}
             >
-              <Text style={styles.moreLinkText}>More</Text>
-              <ArrowRight size={15} color={PawlyColors.inkDark} />
+              <Text style={[styles.moreLinkText, { color: palette.inkDark }]}>
+                More
+              </Text>
+              <ArrowRight size={15} color={palette.inkDark} />
             </SpringPressable>
           )}
         </View>
@@ -529,12 +923,19 @@ export default function HomeTabScreen() {
         subtitle={`${modalSortedTasks.length} scheduled routines`}
         onClose={() => setMoreOpen(false)}
       >
-        <View style={styles.moreFullScreen}>
+        <View
+          style={[
+            styles.moreFullScreen,
+            { backgroundColor: palette.surfaceMuted },
+          ]}
+        >
           {/* Sort Pills */}
           <View style={styles.sortRow}>
             <View style={styles.sortLabelWrap}>
-              <ArrowUpDown size={14} color={MUTED_INK} />
-              <Text style={styles.sortLabel}>Sort:</Text>
+              <ArrowUpDown size={14} color={palette.textSecondary} />
+              <Text style={[styles.sortLabel, { color: palette.textSecondary }]}>
+                Sort:
+              </Text>
             </View>
             {(
               [
@@ -551,11 +952,16 @@ export default function HomeTabScreen() {
                   style={[
                     styles.sortPill,
                     PawlyShadow.card,
+                    { backgroundColor: palette.surface },
                     active && styles.sortPillActive,
                   ]}
                 >
                   <Text
-                    style={[styles.sortPillText, active && styles.sortPillTextActive]}
+                    style={[
+                      styles.sortPillText,
+                      { color: palette.textPrimary },
+                      active && styles.sortPillTextActive,
+                    ]}
                   >
                     {opt.label}
                   </Text>
@@ -580,64 +986,30 @@ export default function HomeTabScreen() {
             >
               <Animated.View
                 entering={SlideInDown.springify().damping(20).stiffness(200)}
-                style={[styles.checkInSheet, PawlyShadow.floating]}
               >
-                <Pressable onPress={() => {}} style={{ gap: 12 }}>
-                  {liveModalTask && (
-                    <>
-                      <View style={styles.sheetHandleDark} />
-                      <View style={styles.sheetHeader}>
-                        <View>
-                          <Text style={styles.sheetTime}>
-                            {formatDatePill(liveModalTask.scheduledDate)} •{' '}
-                            {liveModalTask.timeRange ?? liveModalTask.timeSlot}
-                          </Text>
-                          <Text style={styles.sheetTitle}>{liveModalTask.title}</Text>
-                        </View>
-                        <Pressable onPress={() => setActiveTask(null)} style={styles.closeIcon}>
-                          <X size={20} color={PawlyColors.neutral50} />
-                        </Pressable>
-                      </View>
-
-                      <View style={styles.sheetList}>
-                        {liveModalTask.petIds
-                          .filter((pid) => scopedPetIds.has(pid))
-                          .map((pid) => {
-                            const pet = activePets.find((p) => p.id === pid);
-                            if (!pet) return null;
-                            const done = Boolean(liveModalTask.completedByPet[pid]);
-                            return (
-                              <SpringPressable
-                                key={pid}
-                                onPress={() => toggleCareTaskCheckIn(liveModalTask.id, pid)}
-                                style={[styles.checkRow, done && styles.checkRowDone]}
-                              >
-                                <PetAvatar
-                                  avatarUri={pet.avatarUri}
-                                  presetAvatar={pet.presetAvatar}
-                                  accentColor={pet.accentColor}
-                                  size={36}
-                                  ringWidth={2}
-                                />
-                                <View style={{ flex: 1 }}>
-                                  <Text style={styles.checkPetName}>{pet.name}</Text>
-                                  <Text style={styles.checkNote} numberOfLines={1}>
-                                    {liveModalTask.portionNotes[pid] || 'Standard routine'}
-                                  </Text>
-                                </View>
-                                <View style={[styles.checkBox, done && styles.checkBoxDone]}>
-                                  {done && <Check size={13} color="#FFFFFF" strokeWidth={3} />}
-                                </View>
-                              </SpringPressable>
-                            );
-                          })}
-                      </View>
-                    </>
-                  )}
-                </Pressable>
+                {liveModalTask && (
+                  <TaskCheckInSheetBody
+                    task={liveModalTask}
+                    activePets={activePets}
+                    scopedPetIds={scopedPetIds}
+                    palette={palette}
+                    onTogglePet={toggleCareTaskCheckIn}
+                    onClose={() => setActiveTask(null)}
+                  />
+                )}
               </Animated.View>
             </Pressable>
           )}
+
+          <FloatingUndoToast
+            visible={Boolean(deletedToast)}
+            toastKey={deletedToast?.stamp}
+            message="Task deleted"
+            variant="delete"
+            onUndo={handleUndoDelete}
+            onDismiss={() => setDeletedToast(null)}
+            bottomOffset={Math.max(insets.bottom, 14) + 12}
+          />
         </View>
       </FullScreenSlideOverlay>
 
@@ -651,71 +1023,105 @@ export default function HomeTabScreen() {
         <Pressable style={styles.modalBackdrop} onPress={() => setActiveTask(null)}>
           <Animated.View
             entering={SlideInDown.springify().damping(20).stiffness(200)}
-            style={[styles.checkInSheet, PawlyShadow.card]}
           >
-            <Pressable onPress={() => {}} style={{ gap: 12 }}>
-              {liveModalTask && (
-                <>
-                  <View style={styles.sheetHandleDark} />
-                  <View style={styles.sheetHeader}>
-                    <View>
-                      <Text style={styles.sheetTime}>
-                        {formatDatePill(liveModalTask.scheduledDate)} •{' '}
-                        {liveModalTask.timeRange ?? liveModalTask.timeSlot}
-                      </Text>
-                      <Text style={styles.sheetTitle}>{liveModalTask.title}</Text>
-                    </View>
-                    <Pressable onPress={() => setActiveTask(null)} style={styles.closeIcon}>
-                      <X size={20} color={PawlyColors.neutral50} />
-                    </Pressable>
-                  </View>
-
-                  <View style={styles.sheetList}>
-                    {liveModalTask.petIds
-                      .filter((pid) => scopedPetIds.has(pid))
-                      .map((pid) => {
-                        const pet = activePets.find((p) => p.id === pid);
-                        if (!pet) return null;
-                        const done = Boolean(liveModalTask.completedByPet[pid]);
-                        return (
-                          <SpringPressable
-                            key={pid}
-                            onPress={() => toggleCareTaskCheckIn(liveModalTask.id, pid)}
-                            style={[styles.checkRow, done && styles.checkRowDone]}
-                          >
-                            <PetAvatar
-                              avatarUri={pet.avatarUri}
-                              presetAvatar={pet.presetAvatar}
-                              accentColor={pet.accentColor}
-                              size={36}
-                              ringWidth={2}
-                            />
-                            <View style={{ flex: 1 }}>
-                              <Text style={styles.checkPetName}>{pet.name}</Text>
-                              <Text style={styles.checkNote} numberOfLines={1}>
-                                {liveModalTask.portionNotes[pid] || 'Standard routine'}
-                              </Text>
-                            </View>
-                            <View style={[styles.checkBox, done && styles.checkBoxDone]}>
-                              {done && <Check size={13} color="#FFFFFF" strokeWidth={3} />}
-                            </View>
-                          </SpringPressable>
-                        );
-                      })}
-                  </View>
-                </>
-              )}
-            </Pressable>
+            {liveModalTask && (
+              <TaskCheckInSheetBody
+                task={liveModalTask}
+                activePets={activePets}
+                scopedPetIds={scopedPetIds}
+                palette={palette}
+                onTogglePet={toggleCareTaskCheckIn}
+                onClose={() => setActiveTask(null)}
+              />
+            )}
           </Animated.View>
         </Pressable>
       </Modal>
+
+      <FloatingUndoToast
+        visible={!moreOpen && Boolean(deletedToast)}
+        toastKey={deletedToast?.stamp}
+        message="Task deleted"
+        variant="delete"
+        onUndo={handleUndoDelete}
+        onDismiss={() => setDeletedToast(null)}
+        bottomOffset={Math.max(insets.bottom, 12) + 84}
+      />
       </View>
     </DirectionalTabScene>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: PawlyColors.neutral10 },
+  screen: { flex: 1, backgroundColor: '#FFFFFF', position: 'relative' },
+  ambientLayer: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
+    overflow: 'hidden',
+  },
+  ambientOrbTopRight: {
+    position: 'absolute',
+    top: 290,
+    right: -70,
+    width: 220,
+    height: 220,
+    borderRadius: 110,
+  },
+  ambientOrbBottomLeft: {
+    position: 'absolute',
+    bottom: 130,
+    left: -80,
+    width: 240,
+    height: 240,
+    borderRadius: 120,
+  },
+  headerBadgeAnchor: {
+    width: 42,
+    height: 42,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  glassCircleInner: {
+    width: 42,
+    height: 42,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  iconWithBadge: {
+    width: 22,
+    height: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
+  },
+  searchPillInner: {
+    height: 46,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 16,
+  },
+  checklistCardInner: {
+    paddingVertical: 12,
+    paddingHorizontal: 15,
+    gap: 10,
+  },
+  listCardInner: {
+    paddingHorizontal: PawlySpacing.md,
+    paddingVertical: 4,
+  },
+  checkInGlassShell: {
+    borderBottomLeftRadius: 0,
+    borderBottomRightRadius: 0,
+  },
+  checkInGlassInner: {
+    paddingHorizontal: PawlySpacing.xl,
+    paddingTop: 10,
+    paddingBottom: 28,
+  },
   scroll: { flex: 1 },
   content: { paddingBottom: 128, gap: 16 },
   flex1: { flex: 1 },
@@ -790,19 +1196,19 @@ const styles = StyleSheet.create({
   },
   countBadge: {
     position: 'absolute',
-    top: -3,
-    right: -3,
-    minWidth: 18,
-    height: 18,
-    borderRadius: 9,
+    top: -5,
+    right: -6,
+    minWidth: 15,
+    height: 15,
+    borderRadius: 7.5,
     backgroundColor: PawlyColors.lostBorder,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 4,
+    paddingHorizontal: 3.5,
     borderWidth: 1.5,
     borderColor: '#FFFFFF',
   },
-  countBadgeText: { fontSize: 10, fontWeight: '700', color: '#FFFFFF' },
+  countBadgeText: { fontSize: 9, fontWeight: '800', color: '#FFFFFF', lineHeight: 11 },
   searchPill: {
     height: 46,
     borderRadius: 23,
@@ -814,11 +1220,11 @@ const styles = StyleSheet.create({
   },
   searchInput: { flex: 1, fontSize: 14.5, color: PawlyColors.inkDark },
   heroGlassCard: { borderRadius: 22, padding: 16, gap: 12 },
+  heroGlassCardLost: { borderColor: 'rgba(229, 72, 77, 0.45)', borderWidth: 1.2 },
   heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   safePill: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   safePillText: { fontSize: 12, fontWeight: '700', color: PawlyColors.vetVerifiedText },
-  heroLinkBtn: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  heroLinkText: { fontSize: 12, fontWeight: '700', color: PawlyColors.primary },
+  lostPillText: { fontSize: 12.5, fontWeight: '700', color: PawlyColors.lostText },
   heroMid: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   heroTitle: {
     fontSize: 16.5,
@@ -827,8 +1233,21 @@ const styles = StyleSheet.create({
     color: PawlyColors.textPrimary,
   },
   heroSub: { fontSize: 12.5, color: PawlyColors.neutral50, marginTop: 2 },
-  avatarStack: { flexDirection: 'row', alignItems: 'center' },
-  avatarOverlap: { marginLeft: -14 },
+  qrEtchedBtn: {
+    width: 52,
+    height: 52,
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
+  },
+  qrLaserBeam: {
+    position: 'absolute',
+    left: 6,
+    right: 6,
+    height: 2,
+    borderRadius: 1,
+    backgroundColor: PawlyColors.primaryPressed,
+  },
   progressTrack: {
     height: 7,
     borderRadius: 4,
@@ -836,18 +1255,6 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   progressFill: { height: '100%', borderRadius: 4, backgroundColor: PawlyColors.primary },
-  lostCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    padding: PawlySpacing.lg,
-    borderRadius: 22,
-    borderWidth: 1.5,
-    borderColor: PawlyColors.lostBorder,
-  },
-  lostIconWrap: { width: 30, height: 30, alignItems: 'center', justifyContent: 'center' },
-  lostTitle: { fontSize: 15, fontWeight: '700', color: PawlyColors.lostText },
-  lostSub: { fontSize: 12.5, color: PawlyColors.neutral50, marginTop: 2 },
   sectionBlock: { paddingTop: 2 },
   bodySection: { paddingHorizontal: PawlySpacing.lg, gap: 10 },
   sectionHeader: {

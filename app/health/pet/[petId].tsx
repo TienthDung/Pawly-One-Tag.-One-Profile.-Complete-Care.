@@ -140,6 +140,7 @@ export default function PetHealthDetailScreen() {
                 <PetAvatar
                   avatarUri={pet.avatarUri}
                   presetAvatar={pet.presetAvatar}
+                  avatarIcon={pet.avatarIcon}
                   accentColor={pet.accentColor}
                   size={62}
                   ringWidth={2.5}

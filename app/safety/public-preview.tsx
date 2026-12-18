@@ -65,6 +65,7 @@ export default function PublicPreviewScreen() {
             <PetAvatar
               avatarUri={pet.avatarUri}
               presetAvatar={pet.presetAvatar}
+              avatarIcon={pet.avatarIcon}
               accentColor={pet.accentColor}
               size={92}
               ringWidth={3}

@@ -16,25 +16,24 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router, type Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Ellipse, Path } from 'react-native-svg';
+import Animated, { SlideInDown } from 'react-native-reanimated';
 import {
   AlertTriangle,
   ArrowRightLeft,
   Camera,
   Check,
   ChevronRight,
-  Crown,
-  Info,
-  LifeBuoy,
   LogOut,
-  Plus,
   Settings,
-  ShieldCheck,
   User,
   UserPlus,
+  X,
 } from 'lucide-react-native';
 import { PetAvatar } from '@/components/PetAvatar';
 import { CaregiverSocialSheet } from '@/components/CaregiverSocialSheet';
 import { DirectionalTabScene, FullScreenSlideOverlay } from '@/components/FullScreenSlide';
+import { GlassSurface } from '@/components/GlassSurface';
+import { PawlyAmbientBackground } from '@/components/PawlyAmbientBackground';
 import { SpringPressable, StaggerCard } from '@/components/MotionPrimitives';
 import {
   getPawlyPalette,
@@ -127,6 +126,7 @@ export default function ProfileTabScreen() {
   const palette = getPawlyPalette(settings.themeMode);
 
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
+  const [switchSheetOpen, setSwitchSheetOpen] = useState(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [familyModalOpen, setFamilyModalOpen] = useState(false);
   const [selectedCaregiverId, setSelectedCaregiverId] = useState<string | null>(null);
@@ -217,6 +217,7 @@ export default function ProfileTabScreen() {
 
   const handleSelectAccount = (account: (typeof AVAILABLE_ACCOUNTS)[number]) => {
     switchAccount(account);
+    setSwitchSheetOpen(false);
     setSwitchNotice(`Switched to ${account.displayName} (${account.email})`);
   };
 
@@ -270,6 +271,7 @@ export default function ProfileTabScreen() {
   return (
     <DirectionalTabScene tabKey="profile">
       <View style={[styles.screen, { backgroundColor: palette.background }]}>
+        <PawlyAmbientBackground />
         <ScrollView
           style={styles.scroll}
           contentContainerStyle={styles.content}
@@ -382,10 +384,9 @@ export default function ProfileTabScreen() {
                   <SpringPressable
                     onPress={() => router.push('/billing/plans' as Href)}
                     style={[styles.membershipBadgeBtn, PawlyShadow.card]}
-                    accessibilityLabel="Open Pawly Membership"
+                    accessibilityLabel={`Current plan ${planLabel}`}
                   >
-                    <Crown size={13} color="#FFFFFF" strokeWidth={2.2} />
-                    <Text style={styles.membershipBadgeText}>Pawly Membership</Text>
+                    <Text style={styles.membershipBadgeText}>{planLabel}</Text>
                   </SpringPressable>
                 </View>
               </View>
@@ -474,49 +475,37 @@ export default function ProfileTabScreen() {
                       onPress={() =>
                         router.push({ pathname: '/pets/[id]', params: { id: pet.id } })
                       }
-                      style={[
-                        styles.petTile,
-                        PawlyShadow.card,
-                        { backgroundColor: palette.surface, borderColor: palette.border },
-                      ]}
+                      scaleTo={0.95}
                     >
-                      <PetAvatar
-                        avatarUri={pet.avatarUri}
-                        presetAvatar={pet.presetAvatar}
-                        accentColor={pet.accentColor}
-                        size={50}
-                        ringWidth={2}
-                        lostMode={pet.lostMode}
-                      />
-                      <Text
-                        style={[styles.petName, { color: palette.textPrimary }]}
-                        numberOfLines={1}
+                      <GlassSurface
+                        variant="card"
+                        borderRadius={20}
+                        contentStyle={[styles.petTile, { borderWidth: 0 }]}
                       >
-                        {pet.name}
-                      </Text>
-                      <Text
-                        style={[styles.petMeta, { color: palette.textSecondary }]}
-                        numberOfLines={1}
-                      >
-                        {pet.lostMode ? 'Lost Mode' : pet.breed}
-                      </Text>
+                        <PetAvatar
+                          avatarUri={pet.avatarUri}
+                          presetAvatar={pet.presetAvatar}
+                          avatarIcon={pet.avatarIcon}
+                          accentColor={pet.accentColor}
+                          size={50}
+                          ringWidth={2}
+                          lostMode={pet.lostMode}
+                        />
+                        <Text
+                          style={[styles.petName, { color: palette.textPrimary }]}
+                          numberOfLines={1}
+                        >
+                          {pet.name}
+                        </Text>
+                        <Text
+                          style={[styles.petMeta, { color: palette.textSecondary }]}
+                          numberOfLines={1}
+                        >
+                          {pet.lostMode ? 'Lost Mode' : pet.breed}
+                        </Text>
+                      </GlassSurface>
                     </SpringPressable>
                   ))}
-
-                  <SpringPressable
-                    onPress={() => router.push('/pets/new')}
-                    style={[
-                      styles.addPetTile,
-                      PawlyShadow.card,
-                      {
-                        backgroundColor: palette.surfaceMuted,
-                        borderColor: palette.border,
-                      },
-                    ]}
-                  >
-                    <Plus size={20} color={PawlyColors.primary} strokeWidth={2.2} />
-                    <Text style={styles.addPetLabel}>Add Pet</Text>
-                  </SpringPressable>
                 </ScrollView>
               </View>
             </StaggerCard>
@@ -542,34 +531,36 @@ export default function ProfileTabScreen() {
                     <SpringPressable
                       key={member.id}
                       onPress={() => setSelectedCaregiverId(member.id)}
-                      style={[
-                        styles.caregiverTile,
-                        PawlyShadow.card,
-                        { backgroundColor: palette.surface, borderColor: palette.border },
-                      ]}
+                      scaleTo={0.95}
                     >
-                      <View
-                        style={[
-                          styles.caregiverAvatar,
-                          { backgroundColor: member.color },
-                        ]}
+                      <GlassSurface
+                        variant="card"
+                        borderRadius={20}
+                        contentStyle={[styles.caregiverTile, { borderWidth: 0 }]}
                       >
-                        <Text style={styles.caregiverInitials}>
-                          {member.avatarInitials}
+                        <View
+                          style={[
+                            styles.caregiverAvatar,
+                            { backgroundColor: member.color },
+                          ]}
+                        >
+                          <Text style={styles.caregiverInitials}>
+                            {member.avatarInitials}
+                          </Text>
+                        </View>
+                        <Text
+                          style={[styles.petName, { color: palette.textPrimary }]}
+                          numberOfLines={1}
+                        >
+                          {member.name}
                         </Text>
-                      </View>
-                      <Text
-                        style={[styles.petName, { color: palette.textPrimary }]}
-                        numberOfLines={1}
-                      >
-                        {member.name}
-                      </Text>
-                      <Text
-                        style={[styles.petMeta, { color: palette.textSecondary }]}
-                        numberOfLines={1}
-                      >
-                        {member.role}
-                      </Text>
+                        <Text
+                          style={[styles.petMeta, { color: palette.textSecondary }]}
+                          numberOfLines={1}
+                        >
+                          {member.role}
+                        </Text>
+                      </GlassSurface>
                     </SpringPressable>
                   ))}
                 </ScrollView>
@@ -578,24 +569,18 @@ export default function ProfileTabScreen() {
 
             {/* Membership Plan + Support Center + Privacy & Terms + About Us */}
             <StaggerCard index={3}>
-              <View
-                style={[
-                  styles.quickCard,
-                  PawlyShadow.card,
-                  { backgroundColor: palette.surface, borderColor: palette.border },
-                ]}
+              <GlassSurface
+                variant="card"
+                borderRadius={PawlyRadius.card}
+                contentStyle={[styles.quickCard, { borderWidth: 0 }]}
               >
                 <SpringPressable
                   onPress={() => router.push('/billing/plans' as Href)}
                   style={styles.quickRow}
                 >
-                  <Crown size={18} color={PawlyColors.primaryPressed} strokeWidth={1.9} />
                   <Text style={[styles.quickLabel, { color: palette.textPrimary }]}>
                     Membership Plan
                   </Text>
-                  <View style={[styles.planPill, { backgroundColor: palette.primary50 }]}>
-                    <Text style={styles.planPillText}>{planLabel}</Text>
-                  </View>
                   <ChevronRight size={18} color={palette.textMuted} />
                 </SpringPressable>
 
@@ -607,7 +592,6 @@ export default function ProfileTabScreen() {
                     { borderTopColor: palette.border },
                   ]}
                 >
-                  <LifeBuoy size={18} color={palette.textPrimary} strokeWidth={1.9} />
                   <Text style={[styles.quickLabel, { color: palette.textPrimary }]}>
                     Support Center
                   </Text>
@@ -622,7 +606,6 @@ export default function ProfileTabScreen() {
                     { borderTopColor: palette.border },
                   ]}
                 >
-                  <ShieldCheck size={18} color={palette.textPrimary} strokeWidth={1.9} />
                   <Text style={[styles.quickLabel, { color: palette.textPrimary }]}>
                     Privacy & Terms
                   </Text>
@@ -637,17 +620,16 @@ export default function ProfileTabScreen() {
                     { borderTopColor: palette.border },
                   ]}
                 >
-                  <Info size={18} color={palette.textPrimary} strokeWidth={1.9} />
                   <Text style={[styles.quickLabel, { color: palette.textPrimary }]}>
                     About Us
                   </Text>
                   <ChevronRight size={18} color={palette.textMuted} />
                 </SpringPressable>
-              </View>
+              </GlassSurface>
             </StaggerCard>
 
-            {/* Solid Red Log Out Button (white text) */}
-            <StaggerCard index={4}>
+            {/* Solid Red Log Out Button (white text) + Switch Account Button */}
+            <StaggerCard index={4} style={{ gap: 10 }}>
               <SpringPressable
                 onPress={() => setLogoutModalOpen(true)}
                 style={[styles.logoutBtn, PawlyShadow.card]}
@@ -655,113 +637,33 @@ export default function ProfileTabScreen() {
                 <LogOut size={17} color="#FFFFFF" strokeWidth={2.2} />
                 <Text style={styles.logoutText}>Log Out</Text>
               </SpringPressable>
-            </StaggerCard>
 
-            {/* Switch Account & Available Accounts */}
-            <StaggerCard index={5}>
-              <View style={styles.sectionBlock}>
-                <View style={styles.sectionHeader}>
-                  <View style={styles.switchTitleRow}>
-                    <ArrowRightLeft size={15} color={palette.textPrimary} strokeWidth={2} />
-                    <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>
-                      Switch Account
-                    </Text>
-                  </View>
-                  <SpringPressable onPress={() => router.push('/(auth)/sign-in' as Href)}>
-                    <Text style={styles.linkText}>Use another</Text>
-                  </SpringPressable>
-                </View>
+              <SpringPressable
+                onPress={() => setSwitchSheetOpen(true)}
+                scaleTo={0.96}
+              >
+                <GlassSurface
+                  variant="pill"
+                  borderRadius={24}
+                  contentStyle={[styles.switchAccountBtn, { borderWidth: 0 }]}
+                >
+                  <ArrowRightLeft size={16} color={palette.textPrimary} strokeWidth={2.1} />
+                  <Text style={[styles.switchAccountBtnText, { color: palette.textPrimary }]}>
+                    Switch Account
+                  </Text>
+                </GlassSurface>
+              </SpringPressable>
 
-                {switchNotice && (
-                  <View
-                    style={[
-                      styles.switchBanner,
-                      { backgroundColor: palette.primary50 },
-                    ]}
-                  >
-                    <Text style={styles.switchBannerText}>{switchNotice}</Text>
-                  </View>
-                )}
-
+              {switchNotice && (
                 <View
                   style={[
-                    styles.quickCard,
-                    PawlyShadow.card,
-                    { backgroundColor: palette.surface, borderColor: palette.border },
+                    styles.switchBanner,
+                    { backgroundColor: palette.primary50 },
                   ]}
                 >
-                  {AVAILABLE_ACCOUNTS.map((acc, index) => {
-                    const isCurrent =
-                      user.email.toLowerCase() === acc.email.toLowerCase();
-                    return (
-                      <SpringPressable
-                        key={acc.id}
-                        onPress={() => handleSelectAccount(acc)}
-                        style={[
-                          styles.accountRow,
-                          index > 0 && [
-                            styles.quickDivider,
-                            { borderTopColor: palette.border },
-                          ],
-                        ]}
-                      >
-                        <View
-                          style={[
-                            styles.accountAvatar,
-                            { backgroundColor: acc.color },
-                          ]}
-                        >
-                          <Text style={styles.accountInitials}>
-                            {acc.avatarInitials}
-                          </Text>
-                        </View>
-                        <View style={{ flex: 1, gap: 2 }}>
-                          <View style={styles.accountNameRow}>
-                            <Text
-                              style={[styles.accountName, { color: palette.textPrimary }]}
-                              numberOfLines={1}
-                            >
-                              {acc.displayName}
-                            </Text>
-                            <View
-                              style={[
-                                styles.roleTag,
-                                { backgroundColor: palette.surfaceMuted },
-                              ]}
-                            >
-                              <Text
-                                style={[
-                                  styles.roleTagText,
-                                  { color: palette.textSecondary },
-                                ]}
-                              >
-                                {acc.role}
-                              </Text>
-                            </View>
-                          </View>
-                          <View style={styles.accountMailLine}>
-                            <GoogleGIcon size={11} />
-                            <Text
-                              style={[styles.accountMail, { color: palette.textSecondary }]}
-                              numberOfLines={1}
-                            >
-                              {acc.email}
-                            </Text>
-                          </View>
-                        </View>
-
-                        {isCurrent ? (
-                          <View style={styles.activeCheckCircle}>
-                            <Check size={13} color="#FFFFFF" strokeWidth={3} />
-                          </View>
-                        ) : (
-                          <Text style={styles.switchActionText}>Switch</Text>
-                        )}
-                      </SpringPressable>
-                    );
-                  })}
+                  <Text style={styles.switchBannerText}>{switchNotice}</Text>
                 </View>
-              </View>
+              )}
             </StaggerCard>
 
             {/* App Version */}
@@ -952,7 +854,6 @@ export default function ProfileTabScreen() {
           visible={familyModalOpen}
           direction="right-to-left"
           title={`Family Caregivers (${familyMembers.length})`}
-          subtitle="Tap any caregiver to view social profile"
           onClose={() => setFamilyModalOpen(false)}
         >
           {({ close }) => (
@@ -1125,6 +1026,134 @@ export default function ProfileTabScreen() {
             </ScrollView>
           )}
         </FullScreenSlideOverlay>
+
+        {/* Slide-Up Switch Account Bottom Sheet */}
+        <Modal
+          visible={switchSheetOpen}
+          transparent
+          animationType="fade"
+          statusBarTranslucent
+          onRequestClose={() => setSwitchSheetOpen(false)}
+        >
+          <View style={styles.sheetBackdrop}>
+            <Pressable
+              style={StyleSheet.absoluteFill}
+              onPress={() => setSwitchSheetOpen(false)}
+            />
+            <Animated.View
+              entering={SlideInDown.springify().damping(20).stiffness(195)}
+              style={[
+                styles.sheetCard,
+                PawlyShadow.floating,
+                { backgroundColor: palette.surface },
+              ]}
+            >
+              <View style={[styles.sheetHandle, { backgroundColor: palette.border }]} />
+              <View style={styles.sheetHeader}>
+                <Text style={[styles.sheetTitle, { color: palette.textPrimary }]}>
+                  Switch Account
+                </Text>
+                <SpringPressable
+                  onPress={() => setSwitchSheetOpen(false)}
+                  style={styles.closeIconBtn}
+                >
+                  <X size={18} color={palette.textSecondary} />
+                </SpringPressable>
+              </View>
+
+              <ScrollView
+                style={{ maxHeight: 360 }}
+                showsVerticalScrollIndicator={false}
+              >
+                {AVAILABLE_ACCOUNTS.map((acc, index) => {
+                  const isCurrent =
+                    user.email.toLowerCase() === acc.email.toLowerCase();
+                  return (
+                    <SpringPressable
+                      key={acc.id}
+                      onPress={() => handleSelectAccount(acc)}
+                      style={[
+                        styles.accountRow,
+                        index > 0 && [
+                          styles.quickDivider,
+                          { borderTopColor: palette.border },
+                        ],
+                      ]}
+                    >
+                      <View
+                        style={[
+                          styles.accountAvatar,
+                          { backgroundColor: acc.color },
+                        ]}
+                      >
+                        <Text style={styles.accountInitials}>
+                          {acc.avatarInitials}
+                        </Text>
+                      </View>
+                      <View style={{ flex: 1, gap: 2 }}>
+                        <View style={styles.accountNameRow}>
+                          <Text
+                            style={[styles.accountName, { color: palette.textPrimary }]}
+                            numberOfLines={1}
+                          >
+                            {acc.displayName}
+                          </Text>
+                          <View
+                            style={[
+                              styles.roleTag,
+                              { backgroundColor: palette.surfaceMuted },
+                            ]}
+                          >
+                            <Text
+                              style={[
+                                styles.roleTagText,
+                                { color: palette.textSecondary },
+                              ]}
+                            >
+                              {acc.role}
+                            </Text>
+                          </View>
+                        </View>
+                        <View style={styles.accountMailLine}>
+                          <GoogleGIcon size={11} />
+                          <Text
+                            style={[styles.accountMail, { color: palette.textSecondary }]}
+                            numberOfLines={1}
+                          >
+                            {acc.email}
+                          </Text>
+                        </View>
+                      </View>
+
+                      {isCurrent ? (
+                        <View style={styles.activeCheckCircle}>
+                          <Check size={13} color="#FFFFFF" strokeWidth={3} />
+                        </View>
+                      ) : (
+                        <Text style={styles.switchActionText}>Switch</Text>
+                      )}
+                    </SpringPressable>
+                  );
+                })}
+              </ScrollView>
+
+              <SpringPressable
+                onPress={() => {
+                  setSwitchSheetOpen(false);
+                  router.push('/(auth)/sign-in' as Href);
+                }}
+                style={[
+                  styles.anotherAccountBtn,
+                  { backgroundColor: palette.surfaceMuted, borderColor: palette.border },
+                ]}
+              >
+                <Text style={[styles.anotherAccountText, { color: palette.textPrimary }]}>
+                  Sign in with another account
+                </Text>
+              </SpringPressable>
+            </Animated.View>
+          </View>
+        </Modal>
 
         {/* Lost Mode-Aware Logout Modal */}
         <Modal
@@ -1301,11 +1330,10 @@ const styles = StyleSheet.create({
     marginTop: 4,
     backgroundColor: PawlyColors.primary,
     borderRadius: PawlyRadius.pill,
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
     paddingVertical: 6,
-    flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    justifyContent: 'center',
   },
   membershipBadgeText: {
     fontSize: 12,
@@ -1424,20 +1452,6 @@ const styles = StyleSheet.create({
   petMeta: {
     fontSize: 11,
   },
-  addPetTile: {
-    width: 90,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 12,
-    borderRadius: 20,
-    borderWidth: 1,
-  },
-  addPetLabel: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: PawlyColors.primaryPressed,
-  },
   quickCard: {
     borderRadius: PawlyRadius.card,
     borderWidth: 1,
@@ -1457,16 +1471,6 @@ const styles = StyleSheet.create({
     fontSize: 14.5,
     fontWeight: '600',
   },
-  planPill: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: PawlyRadius.pill,
-  },
-  planPillText: {
-    fontSize: 11.5,
-    fontWeight: '600',
-    color: PawlyColors.primaryPressed,
-  },
   logoutBtn: {
     height: 48,
     borderRadius: 24,
@@ -1481,15 +1485,36 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#FFFFFF',
   },
-  switchTitleRow: {
+  switchAccountBtn: {
+    height: 48,
+    borderRadius: 24,
+    borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 7,
+    justifyContent: 'center',
+    gap: 8,
+  },
+  switchAccountBtnText: {
+    fontSize: 14.5,
+    fontWeight: '700',
+  },
+  anotherAccountBtn: {
+    height: 46,
+    borderRadius: 23,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 4,
+  },
+  anotherAccountText: {
+    fontSize: 13.5,
+    fontWeight: '700',
   },
   switchBanner: {
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 8,
+    alignItems: 'center',
   },
   switchBannerText: {
     fontSize: 12.5,
@@ -1692,6 +1717,46 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
     fontWeight: '700',
     color: PawlyColors.primaryPressed,
+  },
+  sheetBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(30, 29, 32, 0.42)',
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+  },
+  sheetCard: {
+    width: '100%',
+    maxWidth: 480,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    paddingHorizontal: PawlySpacing.xl,
+    paddingTop: 10,
+    paddingBottom: 28,
+    gap: 10,
+    maxHeight: '86%',
+  },
+  sheetHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    alignSelf: 'center',
+    marginBottom: 4,
+  },
+  sheetHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  sheetTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    letterSpacing: -0.3,
+  },
+  closeIconBtn: {
+    width: 34,
+    height: 34,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   modalBackdrop: {
     flex: 1,

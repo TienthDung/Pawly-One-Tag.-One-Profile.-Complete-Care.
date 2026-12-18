@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { router } from 'expo-router';
 import { Plus, ArrowRight } from 'lucide-react-native';
 import { PetAvatarPicker } from '@/components/PetAvatarPicker';
+import { PET_COLOR_PALETTE, type PetAvatarIconKey } from '@/components/PetAvatar';
 import { DemoDogBreed } from '@/components/DemoDogAvatar';
 import { SpringPressable } from '@/components/MotionPrimitives';
 import { PawlyColors, PawlyRadius, PawlyShadow, PawlySpacing } from '@/constants/theme';
@@ -14,9 +15,10 @@ export default function CreatePetScreen() {
   const [breed, setBreed] = useState('Welsh Corgi');
   const [age, setAge] = useState('2');
   const [weight, setWeight] = useState('10.5');
-  const [accentColor, setAccentColor] = useState<string>(PawlyColors.accentPalette[0]);
+  const [accentColor, setAccentColor] = useState<string>(PET_COLOR_PALETTE[0]);
   const [avatarUri, setAvatarUri] = useState<string | undefined>(undefined);
   const [presetAvatar, setPresetAvatar] = useState<DemoDogBreed | undefined>('corgi');
+  const [avatarIcon, setAvatarIcon] = useState<PetAvatarIconKey | undefined>(undefined);
   const [savedCount, setSavedCount] = useState(0);
 
   const saveCurrentPet = () => {
@@ -31,6 +33,7 @@ export default function CreatePetScreen() {
       accentColor,
       avatarUri,
       presetAvatar,
+      avatarIcon,
       lostMode: false,
       allergies: [],
       nextVaccineDate: '2027-01-20',
@@ -78,10 +81,13 @@ export default function CreatePetScreen() {
         <PetAvatarPicker
           avatarUri={avatarUri}
           presetAvatar={presetAvatar}
+          avatarIcon={avatarIcon}
           accentColor={accentColor}
-          onChange={({ avatarUri: uri, presetAvatar: preset }) => {
+          onAccentColorChange={setAccentColor}
+          onChange={({ avatarUri: uri, presetAvatar: preset, avatarIcon: icon }) => {
             setAvatarUri(uri);
             setPresetAvatar(preset);
+            setAvatarIcon(icon);
           }}
         />
 

@@ -8,7 +8,6 @@ import {
   ChevronRight,
   MapPin,
   Nfc,
-  QrCode,
   ShieldCheck,
   Volume2,
 } from 'lucide-react-native';
@@ -19,6 +18,8 @@ import { SmartTagSheet, playSmartTagChime } from '@/components/SmartTagSheet';
 import { PetLocationMap, getFakePetTelemetry } from '@/components/PetLocationMap';
 import { LostPinModal, LostPinOverlay } from '@/components/LostPinModal';
 import { DirectionalTabScene, FullScreenSlideOverlay } from '@/components/FullScreenSlide';
+import { GlassSurface } from '@/components/GlassSurface';
+import { PawlyAmbientBackground } from '@/components/PawlyAmbientBackground';
 import { SpringPressable, StaggerCard } from '@/components/MotionPrimitives';
 import {
   getPawlyPalette,
@@ -129,22 +130,14 @@ export default function SafetyTabScreen() {
   return (
     <DirectionalTabScene tabKey="safety">
       <View style={[styles.screen, { backgroundColor: palette.background }]}>
+        <PawlyAmbientBackground />
         <View style={[styles.header, { paddingTop: Math.max(insets.top, 14) + 6 }]}>
           <Text style={[styles.title, { color: palette.textPrimary }]}>
             Tag & Safety
           </Text>
-          <SpringPressable
-            style={[styles.scanBtn, { backgroundColor: palette.inkDark }]}
-            onPress={() => router.push('/safety/scan-qr')}
-          >
-            <QrCode size={15} color={palette.background} />
-            <Text style={[styles.scanBtnText, { color: palette.background }]}>
-              Scan QR
-            </Text>
-          </SpringPressable>
         </View>
 
-        <PetContextBar showAdd={false} />
+        <PetContextBar />
 
         <ScrollView
           style={styles.scroll}
@@ -162,17 +155,20 @@ export default function SafetyTabScreen() {
             </SpringPressable>
 
             <SpringPressable
-              style={[
-                styles.mapBtn,
-                PawlyShadow.card,
-                { backgroundColor: palette.surface, borderColor: palette.border },
-              ]}
+              style={{ flex: 1 }}
+              scaleTo={0.95}
               onPress={handleOpenPetMap}
             >
-              <MapPin size={17} color={palette.inkDark} />
-              <Text style={[styles.mapBtnText, { color: palette.inkDark }]}>
-                Pet Map
-              </Text>
+              <GlassSurface
+                variant="pill"
+                borderRadius={23}
+                contentStyle={styles.mapBtnInner}
+              >
+                <MapPin size={17} color={palette.inkDark} />
+                <Text style={[styles.mapBtnText, { color: palette.inkDark }]}>
+                  Pet Map
+                </Text>
+              </GlassSurface>
             </SpringPressable>
           </StaggerCard>
 
@@ -186,53 +182,83 @@ export default function SafetyTabScreen() {
                 <SpringPressable
                   key={pet.id}
                   onPress={() => setSelectedTagPetId(pet.id)}
-                  style={[
-                    styles.tagCard,
-                    PawlyShadow.card,
-                    {
-                      backgroundColor: pet.lostMode
-                        ? palette.lostBg
-                        : palette.surface,
-                      borderColor: pet.lostMode
-                        ? PawlyColors.lostBorder
-                        : palette.border,
-                    },
-                  ]}
+                  scaleTo={0.97}
                 >
-                  <PetAvatar
-                    avatarUri={pet.avatarUri}
-                    presetAvatar={pet.presetAvatar}
-                    accentColor={pet.accentColor}
-                    size={48}
-                    ringWidth={2}
-                    lostMode={pet.lostMode}
-                  />
-                  <View style={{ flex: 1, gap: 3 }}>
-                    <View style={styles.tagNameRow}>
-                      <Text style={[styles.petName, { color: palette.textPrimary }]}>
-                        {pet.name}
-                      </Text>
-                      <View style={styles.nfcChip}>
-                        <Nfc size={11} color={palette.textSecondary} />
-                        <Text style={[styles.nfcText, { color: palette.textSecondary }]}>
-                          {pet.tagCode}
-                        </Text>
-                      </View>
-                    </View>
-                    <Text
+                  {pet.lostMode ? (
+                    <View
                       style={[
-                        styles.statusText,
+                        styles.tagCard,
+                        PawlyShadow.card,
                         {
-                          color: pet.lostMode
-                            ? palette.lostText
-                            : palette.vetVerifiedText,
+                          backgroundColor: palette.lostBg,
+                          borderColor: PawlyColors.lostBorder,
+                          borderWidth: 1,
                         },
                       ]}
                     >
-                      {pet.lostMode ? 'Lost' : 'Safe'}
-                    </Text>
-                  </View>
-                  <ChevronRight size={18} color={palette.textMuted} />
+                      <PetAvatar
+                        avatarUri={pet.avatarUri}
+                        presetAvatar={pet.presetAvatar}
+                        avatarIcon={pet.avatarIcon}
+                        accentColor={pet.accentColor}
+                        size={48}
+                        ringWidth={2}
+                        lostMode={pet.lostMode}
+                      />
+                      <View style={{ flex: 1, gap: 3 }}>
+                        <View style={styles.tagNameRow}>
+                          <Text style={[styles.petName, { color: palette.textPrimary }]}>
+                            {pet.name}
+                          </Text>
+                          <View style={styles.nfcChip}>
+                            <Nfc size={11} color={palette.textSecondary} />
+                            <Text style={[styles.nfcText, { color: palette.textSecondary }]}>
+                              {pet.tagCode}
+                            </Text>
+                          </View>
+                        </View>
+                        <Text style={[styles.statusText, { color: palette.lostText }]}>
+                          Lost
+                        </Text>
+                      </View>
+                      <ChevronRight size={18} color={palette.textMuted} />
+                    </View>
+                  ) : (
+                    <GlassSurface
+                      variant="card"
+                      borderRadius={PawlyRadius.card}
+                      contentStyle={styles.tagCardGlass}
+                    >
+                      <PetAvatar
+                        avatarUri={pet.avatarUri}
+                        presetAvatar={pet.presetAvatar}
+                        avatarIcon={pet.avatarIcon}
+                        accentColor={pet.accentColor}
+                        size={48}
+                        ringWidth={2}
+                        lostMode={false}
+                      />
+                      <View style={{ flex: 1, gap: 3 }}>
+                        <View style={styles.tagNameRow}>
+                          <Text style={[styles.petName, { color: palette.textPrimary }]}>
+                            {pet.name}
+                          </Text>
+                          <View style={styles.nfcChip}>
+                            <Nfc size={11} color={palette.textSecondary} />
+                            <Text style={[styles.nfcText, { color: palette.textSecondary }]}>
+                              {pet.tagCode}
+                            </Text>
+                          </View>
+                        </View>
+                        <Text
+                          style={[styles.statusText, { color: palette.vetVerifiedText }]}
+                        >
+                          Safe
+                        </Text>
+                      </View>
+                      <ChevronRight size={18} color={palette.textMuted} />
+                    </GlassSurface>
+                  )}
                 </SpringPressable>
               ))}
             </View>
@@ -243,12 +269,10 @@ export default function SafetyTabScreen() {
             <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>
               Features
             </Text>
-            <View
-              style={[
-                styles.card,
-                PawlyShadow.card,
-                { backgroundColor: palette.surface, borderColor: palette.border },
-              ]}
+            <GlassSurface
+              variant="card"
+              borderRadius={PawlyRadius.card}
+              contentStyle={styles.cardGlass}
             >
               <View style={styles.ruleRow}>
                 <View style={{ flex: 1 }}>
@@ -294,7 +318,7 @@ export default function SafetyTabScreen() {
                   accessibilityLabel="Lost Mode Unlock Phone and GPS"
                 />
               </View>
-            </View>
+            </GlassSurface>
           </StaggerCard>
         </ScrollView>
 
@@ -368,6 +392,7 @@ export default function SafetyTabScreen() {
                         <PetAvatar
                           avatarUri={pet.avatarUri}
                           presetAvatar={pet.presetAvatar}
+                          avatarIcon={pet.avatarIcon}
                           accentColor={pet.accentColor}
                           size={42}
                           ringWidth={2}
@@ -485,15 +510,6 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: -0.4,
   },
-  scanBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 14,
-    height: 38,
-    borderRadius: PawlyRadius.pill,
-  },
-  scanBtnText: { fontSize: 13, fontWeight: '700' },
   scroll: { flex: 1 },
   content: { padding: PawlySpacing.lg, gap: PawlySpacing.lg, paddingBottom: 120 },
   quickRow: { flexDirection: 'row', gap: 10 },
@@ -508,15 +524,12 @@ const styles = StyleSheet.create({
     backgroundColor: PawlyColors.lostBorder,
   },
   reportLostText: { fontSize: 13.5, fontWeight: '700', color: '#FFFFFF' },
-  mapBtn: {
-    flex: 1,
+  mapBtnInner: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
     height: 46,
-    borderRadius: 23,
-    borderWidth: 1,
   },
   mapBtnText: { fontSize: 13.5, fontWeight: '700' },
   sectionTitle: {
@@ -531,7 +544,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     borderRadius: PawlyRadius.card,
-    borderWidth: 1,
+    padding: PawlySpacing.md,
+  },
+  tagCardGlass: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
     padding: PawlySpacing.md,
   },
   tagNameRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -543,9 +561,7 @@ const styles = StyleSheet.create({
   },
   nfcText: { fontSize: 11, fontWeight: '600' },
   statusText: { fontSize: 12, fontWeight: '600' },
-  card: {
-    borderRadius: PawlyRadius.card,
-    borderWidth: 1,
+  cardGlass: {
     padding: PawlySpacing.md,
     gap: 12,
   },

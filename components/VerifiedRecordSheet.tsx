@@ -93,6 +93,7 @@ export function VerifiedRecordSheet({ record, pet, onClose }: VerifiedRecordShee
                         <PetAvatar
                           avatarUri={pet.avatarUri}
                           presetAvatar={pet.presetAvatar}
+                          avatarIcon={pet.avatarIcon}
                           accentColor={pet.accentColor}
                           size={24}
                           ringWidth={1.5}

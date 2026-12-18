@@ -197,7 +197,9 @@ function AnimatedMapMarker({
         <PetAvatar
           avatarUri={pet.avatarUri}
           presetAvatar={pet.presetAvatar}
+          avatarIcon={pet.avatarIcon}
           accentColor={pinColor}
+          iconColor={pet.accentColor}
           size={isFocused ? 36 : 30}
           ringWidth={1.8}
           lostMode={pet.lostMode}
