@@ -1,20 +1,32 @@
-import React from 'react';
-import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   AlertTriangle,
-  Eye,
+  BellRing,
+  ChevronRight,
   MapPin,
   Nfc,
   QrCode,
-  ShieldAlert,
   ShieldCheck,
+  Volume2,
 } from 'lucide-react-native';
 import { PetContextBar } from '@/components/PetContextBar';
 import { PetAvatar } from '@/components/PetAvatar';
+import { PawlySwitch } from '@/components/PawlySwitch';
+import { SmartTagSheet, playSmartTagChime } from '@/components/SmartTagSheet';
+import { PetLocationMap, getFakePetTelemetry } from '@/components/PetLocationMap';
+import { LostPinModal, LostPinOverlay } from '@/components/LostPinModal';
+import { DirectionalTabScene, FullScreenSlideOverlay } from '@/components/FullScreenSlide';
 import { SpringPressable, StaggerCard } from '@/components/MotionPrimitives';
-import { PawlyColors, PawlyRadius, PawlyShadow, PawlySpacing } from '@/constants/theme';
+import {
+  getPawlyPalette,
+  PawlyColors,
+  PawlyRadius,
+  PawlyShadow,
+  PawlySpacing,
+} from '@/constants/theme';
 import { usePetStore } from '@/store/usePetStore';
 
 export default function SafetyTabScreen() {
@@ -25,202 +37,453 @@ export default function SafetyTabScreen() {
     toggleLostMode,
     privacyRules,
     updatePrivacyRules,
-    scanHistory,
+    settings,
   } = usePetStore();
+  const palette = getPawlyPalette(settings.themeMode);
 
   const activePets = pets.filter((p) => !p.archived);
   const scopedPets =
     selectedPetId === 'all'
       ? activePets
       : activePets.filter((p) => p.id === selectedPetId);
-  const scopedIds = new Set(scopedPets.map((p) => p.id));
 
-  const filteredScans = scanHistory.filter((s) => scopedIds.has(s.petId));
+  const [selectedTagPetId, setSelectedTagPetId] = useState<string | null>(null);
+  const [mapOpen, setMapOpen] = useState(false);
+  const [mapFocusPetId, setMapFocusPetId] = useState<string>(
+    scopedPets[0]?.id ?? activePets[0]?.id ?? 'pet-bo'
+  );
+  const [ringingMapPetId, setRingingMapPetId] = useState<string | null>(null);
+  const [directPinPetId, setDirectPinPetId] = useState<string | null>(null);
+  const [mapPinPetId, setMapPinPetId] = useState<string | null>(null);
+
+  const ringLoopRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const ringTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const stopMapRing = () => {
+    if (ringLoopRef.current) clearInterval(ringLoopRef.current);
+    if (ringTimeoutRef.current) clearTimeout(ringTimeoutRef.current);
+    ringLoopRef.current = null;
+    ringTimeoutRef.current = null;
+    setRingingMapPetId(null);
+  };
+
+  useEffect(() => {
+    if (!mapOpen) {
+      stopMapRing();
+      setMapPinPetId(null);
+    }
+    return () => stopMapRing();
+  }, [mapOpen]);
+
+  useEffect(() => {
+    if (scopedPets.length > 0 && !scopedPets.some((p) => p.id === mapFocusPetId)) {
+      setMapFocusPetId(scopedPets[0].id);
+    }
+  }, [scopedPets, mapFocusPetId]);
+
+  const selectedTagPet =
+    activePets.find((p) => p.id === selectedTagPetId) ?? null;
+  const directPinPet =
+    activePets.find((p) => p.id === directPinPetId) ?? null;
+  const mapPinPet =
+    activePets.find((p) => p.id === mapPinPetId) ?? null;
+
+  const handleOpenPetMap = () => {
+    setMapFocusPetId(scopedPets[0]?.id ?? activePets[0]?.id ?? 'pet-bo');
+    setMapOpen(true);
+  };
+
+  const handleReportLostPress = () => {
+    if (selectedPetId !== 'all' && scopedPets.length === 1) {
+      const target = scopedPets[0];
+      if (!target.lostMode) {
+        setDirectPinPetId(target.id);
+        return;
+      }
+      router.push({
+        pathname: '/safety/bulk-lost',
+        params: { petId: target.id },
+      });
+      return;
+    }
+    router.push('/safety/bulk-lost');
+  };
+
+  const handleToggleMapRing = (petId: string) => {
+    if (ringingMapPetId === petId) {
+      stopMapRing();
+      return;
+    }
+    stopMapRing();
+    setMapFocusPetId(petId);
+    setRingingMapPetId(petId);
+    playSmartTagChime();
+    ringLoopRef.current = setInterval(() => {
+      playSmartTagChime();
+    }, 1350);
+    ringTimeoutRef.current = setTimeout(() => {
+      stopMapRing();
+    }, 4500);
+  };
 
   return (
-    <View style={styles.screen}>
-      <View style={[styles.header, { paddingTop: Math.max(insets.top, 14) + 6 }]}>
-        <View>
-          <Text style={styles.subtitle}>QR / NFC Protection</Text>
-          <Text style={styles.title}>Tag & Safety</Text>
+    <DirectionalTabScene tabKey="safety">
+      <View style={[styles.screen, { backgroundColor: palette.background }]}>
+        <View style={[styles.header, { paddingTop: Math.max(insets.top, 14) + 6 }]}>
+          <Text style={[styles.title, { color: palette.textPrimary }]}>
+            Tag & Safety
+          </Text>
+          <SpringPressable
+            style={[styles.scanBtn, { backgroundColor: palette.inkDark }]}
+            onPress={() => router.push('/safety/scan-qr')}
+          >
+            <QrCode size={15} color={palette.background} />
+            <Text style={[styles.scanBtnText, { color: palette.background }]}>
+              Scan QR
+            </Text>
+          </SpringPressable>
         </View>
-        <SpringPressable
-          style={styles.scanBtn}
-          onPress={() => router.push('/safety/scan-qr')}
+
+        <PetContextBar showAdd={false} />
+
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
         >
-          <QrCode size={15} color="#FFFFFF" />
-          <Text style={styles.scanBtnText}>Scan QR</Text>
-        </SpringPressable>
-      </View>
+          {/* Red Report Lost + Live Pet Map Action Row */}
+          <StaggerCard index={0} style={styles.quickRow}>
+            <SpringPressable
+              style={[styles.reportLostBtn, PawlyShadow.card]}
+              onPress={handleReportLostPress}
+            >
+              <AlertTriangle size={17} color="#FFFFFF" />
+              <Text style={styles.reportLostText}>Report Lost</Text>
+            </SpringPressable>
 
-      <PetContextBar />
+            <SpringPressable
+              style={[
+                styles.mapBtn,
+                PawlyShadow.card,
+                { backgroundColor: palette.surface, borderColor: palette.border },
+              ]}
+              onPress={handleOpenPetMap}
+            >
+              <MapPin size={17} color={palette.inkDark} />
+              <Text style={[styles.mapBtnText, { color: palette.inkDark }]}>
+                Pet Map
+              </Text>
+            </SpringPressable>
+          </StaggerCard>
 
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-      >
-        <StaggerCard index={0} style={styles.quickRow}>
-          <SpringPressable
-            style={[styles.emergencyBtn, PawlyShadow.card]}
-            onPress={() => router.push('/safety/bulk-lost')}
-          >
-            <AlertTriangle size={17} color={PawlyColors.lostText} />
-            <Text style={styles.emergencyText}>Report Lost</Text>
-          </SpringPressable>
-          <SpringPressable
-            style={[styles.previewBtn, PawlyShadow.card]}
-            onPress={() => router.push('/safety/public-preview')}
-          >
-            <Eye size={17} color={PawlyColors.inkDark} />
-            <Text style={styles.previewText}>Public Profile</Text>
-          </SpringPressable>
-        </StaggerCard>
-
-        <StaggerCard index={1}>
-          <Text style={styles.sectionTitle}>Smart Tag Fleet (1:1 Active)</Text>
-          <View style={styles.stackGap}>
-            {scopedPets.map((pet) => (
-              <View
-                key={pet.id}
-                style={[
-                  styles.tagCard,
-                  PawlyShadow.card,
-                  pet.lostMode && styles.tagCardLost,
-                ]}
-              >
-                <PetAvatar
-                  avatarUri={pet.avatarUri}
-                  presetAvatar={pet.presetAvatar}
-                  accentColor={pet.accentColor}
-                  size={48}
-                  ringWidth={2}
-                  lostMode={pet.lostMode}
-                />
-                <View style={{ flex: 1, gap: 3 }}>
-                  <View style={styles.tagNameRow}>
-                    <Text style={styles.petName}>{pet.name}</Text>
-                    <View style={styles.nfcChip}>
-                      <Nfc size={11} color={PawlyColors.textSecondary} />
-                      <Text style={styles.nfcText}>{pet.tagCode}</Text>
+          {/* Smart Tags List (tap card for fake Map API + Ring Tag + Lost/Safe) */}
+          <StaggerCard index={1}>
+            <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>
+              Smart Tags
+            </Text>
+            <View style={styles.stackGap}>
+              {scopedPets.map((pet) => (
+                <SpringPressable
+                  key={pet.id}
+                  onPress={() => setSelectedTagPetId(pet.id)}
+                  style={[
+                    styles.tagCard,
+                    PawlyShadow.card,
+                    {
+                      backgroundColor: pet.lostMode
+                        ? palette.lostBg
+                        : palette.surface,
+                      borderColor: pet.lostMode
+                        ? PawlyColors.lostBorder
+                        : palette.border,
+                    },
+                  ]}
+                >
+                  <PetAvatar
+                    avatarUri={pet.avatarUri}
+                    presetAvatar={pet.presetAvatar}
+                    accentColor={pet.accentColor}
+                    size={48}
+                    ringWidth={2}
+                    lostMode={pet.lostMode}
+                  />
+                  <View style={{ flex: 1, gap: 3 }}>
+                    <View style={styles.tagNameRow}>
+                      <Text style={[styles.petName, { color: palette.textPrimary }]}>
+                        {pet.name}
+                      </Text>
+                      <View style={styles.nfcChip}>
+                        <Nfc size={11} color={palette.textSecondary} />
+                        <Text style={[styles.nfcText, { color: palette.textSecondary }]}>
+                          {pet.tagCode}
+                        </Text>
+                      </View>
                     </View>
+                    <Text
+                      style={[
+                        styles.statusText,
+                        {
+                          color: pet.lostMode
+                            ? palette.lostText
+                            : palette.vetVerifiedText,
+                        },
+                      ]}
+                    >
+                      {pet.lostMode ? 'Lost' : 'Safe'}
+                    </Text>
                   </View>
-                  <Text
-                    style={[
-                      styles.statusText,
-                      {
-                        color: pet.lostMode
-                          ? PawlyColors.lostText
-                          : PawlyColors.vetVerifiedText,
-                      },
-                    ]}
-                  >
-                    {pet.lostMode
-                      ? 'LOST MODE ACTIVE — Emergency unlocked'
-                      : 'Safe • Normal privacy active'}
+                  <ChevronRight size={18} color={palette.textMuted} />
+                </SpringPressable>
+              ))}
+            </View>
+          </StaggerCard>
+
+          {/* Features */}
+          <StaggerCard index={2}>
+            <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>
+              Features
+            </Text>
+            <View
+              style={[
+                styles.card,
+                PawlyShadow.card,
+                { backgroundColor: palette.surface, borderColor: palette.border },
+              ]}
+            >
+              <View style={styles.ruleRow}>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.ruleTitle, { color: palette.textPrimary }]}>
+                    Normal Mode: Show Phone
+                  </Text>
+                  <Text style={[styles.ruleSub, { color: palette.textSecondary }]}>
+                    Keep off to hide owner phone during casual scans
                   </Text>
                 </View>
-                <Switch
-                  value={pet.lostMode}
-                  onValueChange={(val) => toggleLostMode(pet.id, val)}
-                  trackColor={{
-                    false: PawlyColors.border,
-                    true: PawlyColors.lostBorder,
-                  }}
-                  thumbColor="#FFFFFF"
+                <PawlySwitch
+                  value={privacyRules.showPhoneWhenNormal}
+                  onValueChange={(v) =>
+                    updatePrivacyRules({ showPhoneWhenNormal: v })
+                  }
+                  accessibilityLabel="Normal Mode Show Phone"
                 />
               </View>
-            ))}
-          </View>
-        </StaggerCard>
 
-        <StaggerCard index={2}>
-          <Text style={styles.sectionTitle}>Privacy-by-Context Rules</Text>
-          <View style={[styles.card, PawlyShadow.card]}>
-            <View style={styles.ruleRow}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.ruleTitle}>Normal Mode: Show Phone</Text>
-                <Text style={styles.ruleSub}>Keep off to hide owner phone during casual scans</Text>
-              </View>
-              <Switch
-                value={privacyRules.showPhoneWhenNormal}
-                onValueChange={(v) => updatePrivacyRules({ showPhoneWhenNormal: v })}
-                trackColor={{ false: PawlyColors.border, true: PawlyColors.primary }}
-                thumbColor="#FFFFFF"
-              />
-            </View>
-
-            <View style={[styles.ruleRow, styles.ruleDivider]}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.ruleTitle}>Lost Mode: Unlock Phone & GPS</Text>
-                <Text style={styles.ruleSub}>
-                  Instantly reveal emergency contact & request finder GPS
-                </Text>
-              </View>
-              <Switch
-                value={privacyRules.showPhoneWhenLost && privacyRules.showGpsWhenLost}
-                onValueChange={(v) =>
-                  updatePrivacyRules({ showPhoneWhenLost: v, showGpsWhenLost: v })
-                }
-                trackColor={{ false: PawlyColors.border, true: PawlyColors.lostBorder }}
-                thumbColor="#FFFFFF"
-              />
-            </View>
-          </View>
-        </StaggerCard>
-
-        <StaggerCard index={3}>
-          <Text style={styles.sectionTitle}>Recent Scans</Text>
-          <View style={[styles.card, PawlyShadow.card]}>
-            {filteredScans.map((scan, idx) => {
-              const pet = activePets.find((p) => p.id === scan.petId);
-              return (
-                <View
-                  key={scan.id}
-                  style={[styles.scanRow, idx > 0 && styles.ruleDivider]}
-                >
-                  <View style={styles.scanIcon}>
-                    {scan.modeAtScan === 'lost' ? (
-                      <ShieldAlert size={18} color={PawlyColors.lostText} />
-                    ) : (
-                      <ShieldCheck size={18} color={PawlyColors.vetVerifiedText} />
-                    )}
-                  </View>
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <Text style={styles.scanTitle}>
-                      {pet?.name ?? 'Pet'} • {scan.tagCode}
-                    </Text>
-                    <View style={styles.locRow}>
-                      <MapPin size={12} color={PawlyColors.textSecondary} />
-                      <Text style={styles.scanSub}>{scan.locationLabel}</Text>
-                    </View>
-                  </View>
-                  <Text style={styles.scanDate}>{scan.scannedAt.split(' ')[1]}</Text>
+              <View
+                style={[
+                  styles.ruleRow,
+                  styles.ruleDivider,
+                  { borderTopColor: palette.border },
+                ]}
+              >
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.ruleTitle, { color: palette.textPrimary }]}>
+                    Lost Mode: Unlock Phone & GPS
+                  </Text>
+                  <Text style={[styles.ruleSub, { color: palette.textSecondary }]}>
+                    Instantly reveal emergency contact & request finder GPS
+                  </Text>
                 </View>
-              );
-            })}
+                <PawlySwitch
+                  value={
+                    privacyRules.showPhoneWhenLost && privacyRules.showGpsWhenLost
+                  }
+                  onValueChange={(v) =>
+                    updatePrivacyRules({ showPhoneWhenLost: v, showGpsWhenLost: v })
+                  }
+                  activeColor={PawlyColors.lostBorder}
+                  accessibilityLabel="Lost Mode Unlock Phone and GPS"
+                />
+              </View>
+            </View>
+          </StaggerCard>
+        </ScrollView>
+
+        {/* Tag Detail Drawer: Fake Map API + Ring Chime + Report Lost / Mark as Safe */}
+        <SmartTagSheet
+          pet={selectedTagPet}
+          onClose={() => setSelectedTagPetId(null)}
+        />
+
+        {/* Direct PIN Confirmation when Reporting Single Scoped Pet Lost */}
+        <LostPinModal
+          visible={Boolean(directPinPet)}
+          targetLabel={directPinPet?.name}
+          onCancel={() => setDirectPinPetId(null)}
+          onConfirmSuccess={() => {
+            if (directPinPet) {
+              toggleLostMode(directPinPet.id, true);
+            }
+            setDirectPinPetId(null);
+          }}
+        />
+
+        {/* Full-Screen Live Map showing All Pet Locations */}
+        <FullScreenSlideOverlay
+          visible={mapOpen}
+          onClose={() => setMapOpen(false)}
+          title="Pet Live Map"
+          direction="right-to-left"
+        >
+          <View style={{ flex: 1 }}>
+            <ScrollView
+              style={{ flex: 1 }}
+              contentContainerStyle={styles.mapModalContent}
+              showsVerticalScrollIndicator={false}
+            >
+              <PetLocationMap
+                pets={scopedPets}
+                focusedPetId={mapFocusPetId}
+                onSelectPet={setMapFocusPetId}
+                ringingPetId={ringingMapPetId}
+                height={275}
+              />
+
+              <View style={styles.mapPetList}>
+                {scopedPets.map((pet, idx) => {
+                  const telemetry = getFakePetTelemetry(pet, idx);
+                  const focused = pet.id === mapFocusPetId;
+                  const ringing = ringingMapPetId === pet.id;
+                  return (
+                    <View
+                      key={pet.id}
+                      style={[
+                        styles.mapPetCard,
+                        PawlyShadow.card,
+                        {
+                          backgroundColor: pet.lostMode
+                            ? palette.lostBg
+                            : palette.surface,
+                          borderColor: focused
+                            ? PawlyColors.primaryPressed
+                            : pet.lostMode
+                            ? PawlyColors.lostBorder
+                            : palette.border,
+                        },
+                      ]}
+                    >
+                      <Pressable
+                        onPress={() => setMapFocusPetId(pet.id)}
+                        style={styles.mapPetInfoBtn}
+                      >
+                        <PetAvatar
+                          avatarUri={pet.avatarUri}
+                          presetAvatar={pet.presetAvatar}
+                          accentColor={pet.accentColor}
+                          size={42}
+                          ringWidth={2}
+                          lostMode={pet.lostMode}
+                        />
+                        <View style={{ flex: 1, gap: 2 }}>
+                          <View style={styles.tagNameRow}>
+                            <Text style={[styles.petName, { color: palette.textPrimary }]}>
+                              {pet.name}
+                            </Text>
+                            <Text
+                              style={[
+                                styles.mapStatusTag,
+                                {
+                                  color: pet.lostMode
+                                    ? palette.lostText
+                                    : palette.vetVerifiedText,
+                                },
+                              ]}
+                            >
+                              {pet.lostMode ? 'Lost' : 'Safe'}
+                            </Text>
+                          </View>
+                          <Text
+                            style={[styles.mapPetSub, { color: palette.textSecondary }]}
+                            numberOfLines={1}
+                          >
+                            {telemetry.areaLabel} • {telemetry.distanceLabel}
+                          </Text>
+                        </View>
+                      </Pressable>
+
+                      <View style={styles.mapPetActions}>
+                        <SpringPressable
+                          onPress={() => handleToggleMapRing(pet.id)}
+                          style={[
+                            styles.mapMiniRingBtn,
+                            {
+                              backgroundColor: ringing
+                                ? PawlyColors.primary
+                                : palette.surfaceMuted,
+                            },
+                          ]}
+                        >
+                          {ringing ? (
+                            <Volume2 size={15} color="#FFFFFF" />
+                          ) : (
+                            <BellRing size={15} color={palette.textPrimary} />
+                          )}
+                        </SpringPressable>
+
+                        {pet.lostMode ? (
+                          <SpringPressable
+                            onPress={() => toggleLostMode(pet.id, false)}
+                            style={[
+                              styles.mapSafePillBtn,
+                              { backgroundColor: palette.vetVerifiedBg },
+                            ]}
+                          >
+                            <ShieldCheck size={14} color={palette.vetVerifiedText} />
+                            <Text
+                              style={[
+                                styles.mapSafePillText,
+                                { color: palette.vetVerifiedText },
+                              ]}
+                            >
+                              Safe
+                            </Text>
+                          </SpringPressable>
+                        ) : (
+                          <SpringPressable
+                            onPress={() => setMapPinPetId(pet.id)}
+                            style={styles.mapLostPillBtn}
+                          >
+                            <Text style={styles.mapLostPillText}>Report Lost</Text>
+                          </SpringPressable>
+                        )}
+                      </View>
+                    </View>
+                  );
+                })}
+              </View>
+            </ScrollView>
+
+            <LostPinOverlay
+              visible={Boolean(mapPinPet)}
+              targetLabel={mapPinPet?.name}
+              onCancel={() => setMapPinPetId(null)}
+              onConfirmSuccess={() => {
+                if (mapPinPet) {
+                  toggleLostMode(mapPinPet.id, true);
+                  setMapFocusPetId(mapPinPet.id);
+                }
+                setMapPinPetId(null);
+              }}
+            />
           </View>
-        </StaggerCard>
-      </ScrollView>
-    </View>
+        </FullScreenSlideOverlay>
+      </View>
+    </DirectionalTabScene>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: PawlyColors.background },
+  screen: { flex: 1 },
   header: {
     paddingHorizontal: PawlySpacing.lg,
-    paddingBottom: 8,
+    paddingBottom: 10,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  subtitle: { fontSize: 12, fontWeight: '500', color: PawlyColors.textSecondary },
   title: {
     fontSize: 21,
     fontWeight: '700',
     letterSpacing: -0.4,
-    color: PawlyColors.textPrimary,
   },
   scanBtn: {
     flexDirection: 'row',
@@ -229,13 +492,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     height: 38,
     borderRadius: PawlyRadius.pill,
-    backgroundColor: PawlyColors.inkDark,
   },
-  scanBtnText: { fontSize: 13, fontWeight: '700', color: '#FFFFFF' },
+  scanBtnText: { fontSize: 13, fontWeight: '700' },
   scroll: { flex: 1 },
   content: { padding: PawlySpacing.lg, gap: PawlySpacing.lg, paddingBottom: 120 },
   quickRow: { flexDirection: 'row', gap: 10 },
-  emergencyBtn: {
+  reportLostBtn: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
@@ -243,12 +505,10 @@ const styles = StyleSheet.create({
     gap: 8,
     height: 46,
     borderRadius: 23,
-    backgroundColor: PawlyColors.lostBg,
-    borderWidth: 1,
-    borderColor: '#FAD4D6',
+    backgroundColor: PawlyColors.lostBorder,
   },
-  emergencyText: { fontSize: 13, fontWeight: '700', color: PawlyColors.lostText },
-  previewBtn: {
+  reportLostText: { fontSize: 13.5, fontWeight: '700', color: '#FFFFFF' },
+  mapBtn: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
@@ -256,16 +516,13 @@ const styles = StyleSheet.create({
     gap: 8,
     height: 46,
     borderRadius: 23,
-    backgroundColor: PawlyColors.surface,
     borderWidth: 1,
-    borderColor: PawlyColors.border,
   },
-  previewText: { fontSize: 13, fontWeight: '700', color: PawlyColors.inkDark },
+  mapBtnText: { fontSize: 13.5, fontWeight: '700' },
   sectionTitle: {
     fontSize: 16.5,
     fontWeight: '700',
     letterSpacing: -0.3,
-    color: PawlyColors.textPrimary,
     marginBottom: 10,
   },
   stackGap: { gap: 10 },
@@ -273,46 +530,93 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: PawlyColors.surface,
     borderRadius: PawlyRadius.card,
     borderWidth: 1,
-    borderColor: PawlyColors.border,
     padding: PawlySpacing.md,
   },
-  tagCardLost: {
-    backgroundColor: PawlyColors.lostBg,
-    borderColor: PawlyColors.lostBorder,
-  },
   tagNameRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  petName: { fontSize: 15.5, fontWeight: '700', color: PawlyColors.textPrimary },
+  petName: { fontSize: 15.5, fontWeight: '700' },
   nfcChip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
   },
-  nfcText: { fontSize: 11, fontWeight: '600', color: PawlyColors.textSecondary },
+  nfcText: { fontSize: 11, fontWeight: '600' },
   statusText: { fontSize: 12, fontWeight: '600' },
   card: {
-    backgroundColor: PawlyColors.surface,
     borderRadius: PawlyRadius.card,
     borderWidth: 1,
-    borderColor: PawlyColors.border,
     padding: PawlySpacing.md,
     gap: 12,
   },
   ruleRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  ruleDivider: { borderTopWidth: 1, borderTopColor: PawlyColors.border, paddingTop: 12 },
-  ruleTitle: { fontSize: 14, fontWeight: '700', color: PawlyColors.textPrimary },
-  ruleSub: { fontSize: 12, color: PawlyColors.textSecondary, marginTop: 2 },
-  scanRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  scanIcon: {
-    width: 26,
-    height: 26,
+  ruleDivider: { borderTopWidth: 1, paddingTop: 12 },
+  ruleTitle: { fontSize: 14, fontWeight: '700' },
+  ruleSub: { fontSize: 12, marginTop: 2 },
+  mapModalContent: {
+    padding: PawlySpacing.lg,
+    gap: PawlySpacing.lg,
+    paddingBottom: 42,
+  },
+  mapPetList: {
+    gap: 10,
+  },
+  mapPetCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderRadius: PawlyRadius.card,
+    borderWidth: 1.5,
+    padding: PawlySpacing.md,
+  },
+  mapPetInfoBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  mapStatusTag: {
+    fontSize: 11.5,
+    fontWeight: '700',
+  },
+  mapPetSub: {
+    fontSize: 12,
+  },
+  mapPetActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  mapMiniRingBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  scanTitle: { fontSize: 14, fontWeight: '700', color: PawlyColors.textPrimary },
-  locRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  scanSub: { fontSize: 12, color: PawlyColors.textSecondary },
-  scanDate: { fontSize: 11.5, fontWeight: '600', color: PawlyColors.textMuted },
+  mapLostPillBtn: {
+    paddingHorizontal: 10,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: PawlyColors.lostBorder,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  mapLostPillText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
+  mapSafePillBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    height: 34,
+    borderRadius: 17,
+  },
+  mapSafePillText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+  },
 });

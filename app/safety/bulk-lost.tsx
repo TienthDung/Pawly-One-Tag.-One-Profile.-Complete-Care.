@@ -1,19 +1,42 @@
 import React, { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { router } from 'expo-router';
-import { AlertTriangle, Check } from 'lucide-react-native';
+import { useLocalSearchParams } from 'expo-router';
+import { AlertTriangle, Check, ShieldCheck } from 'lucide-react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
+import { PushScreenSlide, usePushSlideBack } from '@/components/FullScreenSlide';
 import { PetAvatar } from '@/components/PetAvatar';
+import { LostPinModal } from '@/components/LostPinModal';
 import { SpringPressable } from '@/components/MotionPrimitives';
-import { PawlyColors, PawlyRadius, PawlyShadow, PawlySpacing } from '@/constants/theme';
+import {
+  getPawlyPalette,
+  PawlyColors,
+  PawlyRadius,
+  PawlyShadow,
+  PawlySpacing,
+} from '@/constants/theme';
 import { usePetStore } from '@/store/usePetStore';
 
-export default function BulkLostScreen() {
-  const { pets, setBulkLostMode } = usePetStore();
+function BulkLostForm() {
+  const slideBack = usePushSlideBack();
+  const { petId: initialPetParam } = useLocalSearchParams<{ petId?: string }>();
+  const { pets, settings, setBulkLostMode } = usePetStore();
+  const palette = getPawlyPalette(settings.themeMode);
+
   const activePets = pets.filter((p) => !p.archived);
-  const [selectedIds, setSelectedIds] = useState<string[]>(
-    activePets.filter((p) => p.lostMode).map((p) => p.id)
-  );
+  const initialSelected = () => {
+    const existingLost = activePets.filter((p) => p.lostMode).map((p) => p.id);
+    if (
+      typeof initialPetParam === 'string' &&
+      activePets.some((p) => p.id === initialPetParam) &&
+      !existingLost.includes(initialPetParam)
+    ) {
+      return [...existingLost, initialPetParam];
+    }
+    return existingLost;
+  };
+
+  const [selectedIds, setSelectedIds] = useState<string[]>(initialSelected);
+  const [pinOpen, setPinOpen] = useState(false);
 
   const toggle = (id: string) => {
     setSelectedIds((prev) =>
@@ -21,9 +44,15 @@ export default function BulkLostScreen() {
     );
   };
 
-  const handleActivate = () => {
+  const handleRequestActivate = () => {
+    if (selectedIds.length === 0) return;
+    setPinOpen(true);
+  };
+
+  const handleConfirmLost = () => {
     setBulkLostMode(selectedIds, true);
-    router.back();
+    setPinOpen(false);
+    slideBack();
   };
 
   const handleClearAll = () => {
@@ -31,20 +60,30 @@ export default function BulkLostScreen() {
       activePets.map((p) => p.id),
       false
     );
-    router.back();
+    slideBack();
   };
 
+  const selectedNames = activePets
+    .filter((p) => selectedIds.includes(p.id))
+    .map((p) => p.name)
+    .join(', ');
+
   return (
-    <View style={styles.screen}>
+    <View style={[styles.screen, { backgroundColor: palette.background }]}>
       <ScreenHeader
-        title="Report Multiple Lost"
-        subtitle="Activate Lost Mode across selected tags"
+        title="Report Lost"
+        subtitle="Select missing pet(s) and confirm with owner PIN"
       />
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.warnBanner}>
-          <AlertTriangle size={20} color={PawlyColors.lostText} />
-          <Text style={styles.warnText}>
-            Selected pets will immediately unlock emergency contact & GPS alert on their QR/NFC tags.
+        <View
+          style={[
+            styles.warnBanner,
+            { backgroundColor: palette.lostBg, borderColor: '#FAD4D6' },
+          ]}
+        >
+          <AlertTriangle size={20} color={palette.lostText} />
+          <Text style={[styles.warnText, { color: palette.lostText }]}>
+            Selected pets will immediately unlock emergency contact & live GPS alert on their Smart Tags.
           </Text>
         </View>
 
@@ -58,7 +97,12 @@ export default function BulkLostScreen() {
                 style={[
                   styles.petRow,
                   PawlyShadow.card,
-                  checked && styles.petRowSelected,
+                  {
+                    backgroundColor: checked ? palette.lostBg : palette.surface,
+                    borderColor: checked
+                      ? PawlyColors.lostBorder
+                      : palette.border,
+                  },
                 ]}
               >
                 <PetAvatar
@@ -70,12 +114,20 @@ export default function BulkLostScreen() {
                   lostMode={checked}
                 />
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.name}>{pet.name}</Text>
-                  <Text style={styles.meta}>
+                  <Text style={[styles.name, { color: palette.textPrimary }]}>
+                    {pet.name}
+                  </Text>
+                  <Text style={[styles.meta, { color: palette.textSecondary }]}>
                     {pet.breed} • {pet.tagCode}
                   </Text>
                 </View>
-                <View style={[styles.checkBox, checked && styles.checkBoxActive]}>
+                <View
+                  style={[
+                    styles.checkBox,
+                    { borderColor: palette.textMuted },
+                    checked && styles.checkBoxActive,
+                  ]}
+                >
                   {checked && <Check size={14} color="#FFFFFF" strokeWidth={3} />}
                 </View>
               </SpringPressable>
@@ -84,36 +136,64 @@ export default function BulkLostScreen() {
         </View>
 
         <SpringPressable
-          style={[styles.dangerBtn, PawlyShadow.floating]}
-          onPress={handleActivate}
+          disabled={selectedIds.length === 0}
+          style={[
+            styles.dangerBtn,
+            PawlyShadow.floating,
+            selectedIds.length === 0 && { opacity: 0.45 },
+          ]}
+          onPress={handleRequestActivate}
         >
+          <AlertTriangle size={18} color="#FFFFFF" />
           <Text style={styles.dangerBtnText}>
-            Activate Lost Mode ({selectedIds.length})
+            Report Lost{selectedIds.length > 0 ? ` (${selectedIds.length})` : ''}
           </Text>
         </SpringPressable>
 
-        <SpringPressable style={styles.safeBtn} onPress={handleClearAll}>
-          <Text style={styles.safeBtnText}>Mark All Pets Safe</Text>
+        <SpringPressable
+          style={[
+            styles.safeBtn,
+            { backgroundColor: palette.surface, borderColor: palette.border },
+          ]}
+          onPress={handleClearAll}
+        >
+          <ShieldCheck size={17} color={palette.vetVerifiedText} />
+          <Text style={[styles.safeBtnText, { color: palette.vetVerifiedText }]}>
+            Mark All Safe
+          </Text>
         </SpringPressable>
       </ScrollView>
+
+      <LostPinModal
+        visible={pinOpen}
+        targetLabel={selectedNames || undefined}
+        onCancel={() => setPinOpen(false)}
+        onConfirmSuccess={handleConfirmLost}
+      />
     </View>
   );
 }
 
+export default function BulkLostScreen() {
+  return (
+    <PushScreenSlide>
+      <BulkLostForm />
+    </PushScreenSlide>
+  );
+}
+
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: PawlyColors.background },
-  content: { padding: PawlySpacing.lg, gap: PawlySpacing.lg },
+  screen: { flex: 1 },
+  content: { padding: PawlySpacing.lg, gap: PawlySpacing.lg, paddingBottom: 42 },
   warnBanner: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
     padding: 14,
     borderRadius: PawlyRadius.md,
-    backgroundColor: PawlyColors.lostBg,
     borderWidth: 1,
-    borderColor: '#FAD4D6',
   },
-  warnText: { flex: 1, fontSize: 13, lineHeight: 19, color: PawlyColors.lostText, fontWeight: '600' },
+  warnText: { flex: 1, fontSize: 13, lineHeight: 19, fontWeight: '600' },
   list: { gap: 10 },
   petRow: {
     flexDirection: 'row',
@@ -121,22 +201,15 @@ const styles = StyleSheet.create({
     gap: 12,
     padding: PawlySpacing.md,
     borderRadius: PawlyRadius.card,
-    backgroundColor: PawlyColors.surface,
     borderWidth: 1,
-    borderColor: PawlyColors.border,
   },
-  petRowSelected: {
-    borderColor: PawlyColors.lostBorder,
-    backgroundColor: PawlyColors.lostBg,
-  },
-  name: { fontSize: 15.5, fontWeight: '800', color: PawlyColors.textPrimary },
-  meta: { fontSize: 12.5, color: PawlyColors.textSecondary },
+  name: { fontSize: 15.5, fontWeight: '800' },
+  meta: { fontSize: 12.5 },
   checkBox: {
     width: 24,
     height: 24,
     borderRadius: 8,
     borderWidth: 2,
-    borderColor: PawlyColors.textMuted,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -146,20 +219,22 @@ const styles = StyleSheet.create({
   },
   dangerBtn: {
     height: 52,
-    borderRadius: 16,
+    borderRadius: 26,
     backgroundColor: PawlyColors.lostBorder,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 8,
   },
   dangerBtnText: { fontSize: 15.5, fontWeight: '800', color: '#FFFFFF' },
   safeBtn: {
     height: 48,
-    borderRadius: 16,
-    backgroundColor: PawlyColors.surface,
+    borderRadius: 24,
     borderWidth: 1,
-    borderColor: PawlyColors.border,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 8,
   },
-  safeBtnText: { fontSize: 14.5, fontWeight: '700', color: PawlyColors.vetVerifiedText },
+  safeBtnText: { fontSize: 14.5, fontWeight: '700' },
 });

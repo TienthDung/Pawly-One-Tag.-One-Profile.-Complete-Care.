@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { ScreenHeader } from '@/components/ScreenHeader';
+import { PushScreenSlide } from '@/components/FullScreenSlide';
 import { PetAvatarPicker } from '@/components/PetAvatarPicker';
 import { DemoDogBreed } from '@/components/DemoDogAvatar';
 import { SpringPressable } from '@/components/MotionPrimitives';
@@ -42,6 +43,8 @@ export default function NewPetScreen() {
         title: `${petName}'s Daily Feeding`,
         category: 'feeding',
         timeSlot: careTasks[0].timeSlot,
+        scheduledDate: '2026-12-18',
+        durationLabel: '30m',
         daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
         petIds: [newId],
         completedByPet: { [newId]: false },
@@ -53,7 +56,8 @@ export default function NewPetScreen() {
   };
 
   return (
-    <View style={styles.screen}>
+    <PushScreenSlide>
+      <View style={styles.screen}>
       <ScreenHeader title="Add New Pet" subtitle="Instant multi-pet sync" />
       <ScrollView contentContainerStyle={styles.content}>
         <View style={[styles.card, PawlyShadow.card]}>
@@ -134,7 +138,8 @@ export default function NewPetScreen() {
           </SpringPressable>
         </View>
       </ScrollView>
-    </View>
+      </View>
+    </PushScreenSlide>
   );
 }
 

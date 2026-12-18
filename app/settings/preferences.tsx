@@ -1,70 +1,79 @@
-import React from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
-import { SlidingPillTabs } from '@/components/MotionPrimitives';
-import { PawlyColors, PawlyRadius, PawlyShadow, PawlySpacing } from '@/constants/theme';
+import { PushScreenSlide } from '@/components/FullScreenSlide';
+import { PawlySelect } from '@/components/PawlySelect';
+import { getPawlyPalette, PawlyRadius, PawlyShadow, PawlySpacing } from '@/constants/theme';
 import { usePetStore } from '@/store/usePetStore';
+
+type OpenKey = 'language' | 'weightUnit' | 'theme' | null;
 
 export default function SettingsPreferencesScreen() {
   const { settings, updateSettings } = usePetStore();
+  const palette = getPawlyPalette(settings.themeMode);
+  const [openKey, setOpenKey] = useState<OpenKey>(null);
 
   return (
-    <View style={styles.screen}>
+    <PushScreenSlide>
+      <View style={[styles.screen, { backgroundColor: palette.background }]}>
       <ScreenHeader title="Preferences" subtitle="Language, Weight Unit & Theme" />
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={[styles.card, PawlyShadow.card]}>
-          <View style={styles.group}>
-            <Text style={styles.label}>Language</Text>
-            <SlidingPillTabs
-              options={[
-                { key: 'en', label: 'English' },
-                { key: 'vi', label: 'Tiếng Việt' },
-              ]}
-              value={settings.language}
-              onChange={(language) => updateSettings({ language })}
-            />
-          </View>
+        <View
+          style={[
+            styles.card,
+            PawlyShadow.card,
+            { backgroundColor: palette.surface, borderColor: palette.border },
+          ]}
+        >
+          <PawlySelect
+            label="Language"
+            options={[
+              { key: 'en', label: 'English' },
+              { key: 'vi', label: 'Tiếng Việt' },
+            ]}
+            value={settings.language}
+            open={openKey === 'language'}
+            onToggleOpen={() => setOpenKey((p) => (p === 'language' ? null : 'language'))}
+            onChange={(language) => updateSettings({ language })}
+          />
 
-          <View style={styles.group}>
-            <Text style={styles.label}>Weight Unit</Text>
-            <SlidingPillTabs
-              options={[
-                { key: 'kg', label: 'Kilograms (kg)' },
-                { key: 'lb', label: 'Pounds (lb)' },
-              ]}
-              value={settings.weightUnit}
-              onChange={(weightUnit) => updateSettings({ weightUnit })}
-            />
-          </View>
+          <PawlySelect
+            label="Weight Unit"
+            options={[
+              { key: 'kg', label: 'Kilograms (kg)' },
+              { key: 'lb', label: 'Pounds (lb)' },
+            ]}
+            value={settings.weightUnit}
+            open={openKey === 'weightUnit'}
+            onToggleOpen={() => setOpenKey((p) => (p === 'weightUnit' ? null : 'weightUnit'))}
+            onChange={(weightUnit) => updateSettings({ weightUnit })}
+          />
 
-          <View style={styles.group}>
-            <Text style={styles.label}>Appearance</Text>
-            <SlidingPillTabs
-              options={[
-                { key: 'light', label: 'Warm Cream' },
-                { key: 'dark', label: 'Dark Preview' },
-              ]}
-              value={settings.themeMode}
-              onChange={(themeMode) => updateSettings({ themeMode })}
-            />
-          </View>
+          <PawlySelect
+            label="Theme"
+            options={[
+              { key: 'light', label: 'Light' },
+              { key: 'dark', label: 'Dark' },
+            ]}
+            value={settings.themeMode}
+            open={openKey === 'theme'}
+            onToggleOpen={() => setOpenKey((p) => (p === 'theme' ? null : 'theme'))}
+            onChange={(themeMode) => updateSettings({ themeMode })}
+          />
         </View>
       </ScrollView>
-    </View>
+      </View>
+    </PushScreenSlide>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: PawlyColors.background },
+  screen: { flex: 1 },
   content: { padding: PawlySpacing.lg },
   card: {
-    backgroundColor: PawlyColors.surface,
     borderRadius: PawlyRadius.cardLg,
     borderWidth: 1,
-    borderColor: PawlyColors.border,
-    padding: PawlySpacing.xl,
-    gap: PawlySpacing.xl,
+    padding: PawlySpacing.lg,
+    gap: 10,
   },
-  group: { gap: 10 },
-  label: { fontSize: 14, fontWeight: '800', color: PawlyColors.textPrimary },
 });

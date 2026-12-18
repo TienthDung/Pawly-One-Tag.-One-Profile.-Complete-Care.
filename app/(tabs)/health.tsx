@@ -5,19 +5,20 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   AlertCircle,
   CheckCircle2,
+  ChevronRight,
   FilePlus2,
   QrCode,
   ShieldCheck,
-  Stethoscope,
 } from 'lucide-react-native';
 import { PetContextBar } from '@/components/PetContextBar';
 import { PetAvatar } from '@/components/PetAvatar';
+import { VerifiedRecordSheet } from '@/components/VerifiedRecordSheet';
+import { DirectionalTabScene } from '@/components/FullScreenSlide';
 import { SpringPressable, StaggerCard } from '@/components/MotionPrimitives';
-import { PawlyColors, PawlyRadius, PawlyShadow, PawlySpacing } from '@/constants/theme';
-import { MedicalCategory, usePetStore } from '@/store/usePetStore';
+import { getPawlyPalette, PawlyColors, PawlyRadius, PawlyShadow, PawlySpacing } from '@/constants/theme';
+import { MedicalCategory, MedicalRecord, usePetStore } from '@/store/usePetStore';
 
-const CATEGORIES: { key: 'all' | MedicalCategory; label: string }[] = [
-  { key: 'all', label: 'All' },
+const SCROLL_CATEGORIES: { key: MedicalCategory; label: string }[] = [
   { key: 'vaccine', label: 'Vaccines' },
   { key: 'deworming', label: 'Deworming' },
   { key: 'checkup', label: 'Checkup' },
@@ -27,8 +28,9 @@ const CATEGORIES: { key: 'all' | MedicalCategory; label: string }[] = [
 export default function HealthTabScreen() {
   const insets = useSafeAreaInsets();
   const { pets, selectedPetId, medicalRecords, settings } = usePetStore();
+  const palette = getPawlyPalette(settings.themeMode);
   const [categoryFilter, setCategoryFilter] = useState<'all' | MedicalCategory>('all');
-  const [vetOnly, setVetOnly] = useState(false);
+  const [activeRecord, setActiveRecord] = useState<MedicalRecord | null>(null);
 
   const activePets = pets.filter((p) => !p.archived);
   const scopedPets =
@@ -40,207 +42,251 @@ export default function HealthTabScreen() {
   const filteredRecords = medicalRecords.filter((rec) => {
     if (!scopedIds.has(rec.petId)) return false;
     if (categoryFilter !== 'all' && rec.category !== categoryFilter) return false;
-    if (vetOnly && rec.verification !== 'vet-verified') return false;
     return true;
   });
 
   const formatWeight = (kg: number) =>
     settings.weightUnit === 'lb' ? `${(kg * 2.20462).toFixed(1)} lb` : `${kg} kg`;
 
+  const activeRecordPet = activeRecord
+    ? activePets.find((p) => p.id === activeRecord.petId)
+    : undefined;
+
   return (
-    <View style={styles.screen}>
-      <View style={[styles.header, { paddingTop: Math.max(insets.top, 14) + 6 }]}>
-        <View>
-          <Text style={styles.subtitle}>Medical Passport</Text>
-          <Text style={styles.title}>Health Records</Text>
-        </View>
-        <View style={styles.headerBtns}>
-          <SpringPressable
-            style={styles.iconPill}
-            onPress={() => router.push('/safety/scan-qr')}
-          >
-            <QrCode size={16} color={PawlyColors.inkDark} />
-            <Text style={styles.iconPillText}>Vet QR</Text>
-          </SpringPressable>
-          <SpringPressable
-            style={styles.addBtn}
-            onPress={() => router.push('/health/add')}
-          >
-            <FilePlus2 size={15} color="#FFFFFF" />
-            <Text style={styles.addBtnText}>Add</Text>
-          </SpringPressable>
-        </View>
-      </View>
-
-      <PetContextBar />
-
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-      >
-        {/* Health Passport Cards (Reference Image 1 & 2 Stat Capsule) */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.overviewRow}
-        >
-          {scopedPets.map((pet) => (
+    <DirectionalTabScene tabKey="health">
+      <View style={[styles.screen, { backgroundColor: palette.background }]}>
+        <View style={[styles.header, { paddingTop: Math.max(insets.top, 14) + 6 }]}>
+          <Text style={[styles.title, { color: palette.textPrimary }]}>Health Records</Text>
+          <View style={styles.headerBtns}>
             <SpringPressable
-              key={pet.id}
-              onPress={() =>
-                router.push({ pathname: '/pets/[id]', params: { id: pet.id } })
-              }
-              style={[styles.overviewCard, PawlyShadow.card]}
+              style={styles.iconPill}
+              onPress={() => router.push('/safety/scan-qr')}
             >
-              <View style={styles.overviewTop}>
-                <PetAvatar
-                  avatarUri={pet.avatarUri}
-                  presetAvatar={pet.presetAvatar}
-                  accentColor={pet.accentColor}
-                  size={44}
-                  ringWidth={2}
-                />
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.petName}>{pet.name}</Text>
-                  <Text style={styles.petBreed}>{pet.breed}</Text>
-                </View>
-                <View style={styles.weightChip}>
-                  <Text style={styles.weightChipText}>{formatWeight(pet.weightKg)}</Text>
-                </View>
-              </View>
-
-              <View style={styles.passportStrip}>
-                <View style={styles.passportStat}>
-                  <Text style={styles.statLabel}>Next Vaccine</Text>
-                  <Text style={styles.statValue} numberOfLines={1}>
-                    {pet.nextVaccineName}
-                  </Text>
-                </View>
-                <View style={styles.statDivider} />
-                <View style={styles.passportStat}>
-                  <Text style={styles.statLabel}>Due Date</Text>
-                  <Text style={styles.statValue}>{pet.nextVaccineDate}</Text>
-                </View>
-              </View>
-
-              {pet.allergies.length > 0 ? (
-                <View style={styles.allergyPill}>
-                  <AlertCircle size={13} color={PawlyColors.lostText} />
-                  <Text style={styles.allergyText} numberOfLines={1}>
-                    Allergy: {pet.allergies.join(', ')}
-                  </Text>
-                </View>
-              ) : (
-                <View style={styles.okPill}>
-                  <CheckCircle2 size={13} color={PawlyColors.vetVerifiedText} />
-                  <Text style={styles.okText}>No known allergies</Text>
-                </View>
-              )}
+              <QrCode size={16} color={palette.inkDark} />
+              <Text style={[styles.iconPillText, { color: palette.inkDark }]}>Vet QR</Text>
             </SpringPressable>
-          ))}
-        </ScrollView>
+            <SpringPressable
+              style={styles.addBtn}
+              onPress={() => router.push('/health/add')}
+            >
+              <FilePlus2 size={15} color="#FFFFFF" />
+              <Text style={styles.addBtnText}>Add</Text>
+            </SpringPressable>
+          </View>
+        </View>
 
-        {/* Category Pills + Vet Verified Filter */}
-        <View style={styles.filterSection}>
+        <PetContextBar showAdd={false} />
+
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+        >
+          {/* Pet Health Overview Cards -> Tap to open complete Pet Health Detail */}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.catRow}
+            contentContainerStyle={styles.overviewRow}
           >
-            {CATEGORIES.map((cat) => {
-              const active = categoryFilter === cat.key;
-              return (
-                <SpringPressable
-                  key={cat.key}
-                  onPress={() => setCategoryFilter(cat.key)}
-                  style={[styles.catChip, active && styles.catChipActive]}
-                >
-                  <Text style={[styles.catText, active && styles.catTextActive]}>
-                    {cat.label}
-                  </Text>
-                </SpringPressable>
-              );
-            })}
+            {scopedPets.map((pet) => (
+              <SpringPressable
+                key={pet.id}
+                onPress={() =>
+                  router.push({
+                    pathname: '/health/pet/[petId]',
+                    params: { petId: pet.id },
+                  })
+                }
+                style={[
+                  styles.overviewCard,
+                  PawlyShadow.card,
+                  { backgroundColor: palette.surface, borderColor: palette.border },
+                ]}
+              >
+                <View style={styles.overviewTop}>
+                  <PetAvatar
+                    avatarUri={pet.avatarUri}
+                    presetAvatar={pet.presetAvatar}
+                    accentColor={pet.accentColor}
+                    size={44}
+                    ringWidth={2}
+                  />
+                  <View style={{ flex: 1 }}>
+                    <View style={styles.nameWeightRow}>
+                      <Text style={[styles.petName, { color: palette.textPrimary }]}>{pet.name}</Text>
+                      <Text style={[styles.weightInlineText, { color: palette.inkDark }]}>
+                        {formatWeight(pet.weightKg)}
+                      </Text>
+                    </View>
+                    <Text style={[styles.petBreed, { color: palette.textSecondary }]}>{pet.breed}</Text>
+                  </View>
+                </View>
+
+                <View style={[styles.passportStrip, { backgroundColor: palette.surfaceWarm }]}>
+                  <View style={styles.passportStat}>
+                    <Text style={[styles.statLabel, { color: palette.textSecondary }]}>Next Vaccine</Text>
+                    <Text style={[styles.statValue, { color: palette.textPrimary }]} numberOfLines={1}>
+                      {pet.nextVaccineName}
+                    </Text>
+                  </View>
+                  <View style={styles.statDivider} />
+                  <View style={styles.passportStat}>
+                    <Text style={[styles.statLabel, { color: palette.textSecondary }]}>Due Date</Text>
+                    <Text style={[styles.statValue, { color: palette.textPrimary }]}>
+                      {pet.nextVaccineDate}
+                    </Text>
+                  </View>
+                </View>
+
+                {pet.allergies.length > 0 ? (
+                  <View style={styles.allergyPill}>
+                    <AlertCircle size={13} color={palette.lostText} />
+                    <Text style={[styles.allergyText, { color: palette.lostText }]} numberOfLines={1}>
+                      Allergy: {pet.allergies.join(', ')}
+                    </Text>
+                  </View>
+                ) : (
+                  <View style={styles.okPill}>
+                    <CheckCircle2 size={13} color={palette.vetVerifiedText} />
+                    <Text style={[styles.okText, { color: palette.vetVerifiedText }]}>
+                      No known allergies
+                    </Text>
+                  </View>
+                )}
+              </SpringPressable>
+            ))}
           </ScrollView>
 
-          <SpringPressable
-            onPress={() => setVetOnly((v) => !v)}
-            style={[styles.vetToggle, vetOnly && styles.vetToggleActive]}
-          >
-            <ShieldCheck
-              size={14}
-              color={vetOnly ? '#FFFFFF' : PawlyColors.vetVerifiedText}
-            />
-            <Text style={[styles.vetToggleText, vetOnly && { color: '#FFFFFF' }]}>
-              Vet-verified only
-            </Text>
-          </SpringPressable>
-        </View>
-
-        {/* Medical Timeline */}
-        <View style={styles.timeline}>
-          {filteredRecords.map((rec, index) => {
-            const pet = activePets.find((p) => p.id === rec.petId);
-            const isVet = rec.verification === 'vet-verified';
-            return (
-              <StaggerCard key={rec.id} index={index}>
-                <SpringPressable
-                  onPress={() =>
-                    router.push({
-                      pathname: '/health/[recordId]',
-                      params: { recordId: rec.id },
-                    })
-                  }
-                  style={[styles.recordCard, PawlyShadow.card]}
+          {/* Pinned All + Scrollable Categories */}
+          <View style={styles.filterSection}>
+            <View style={styles.catFilterRow}>
+              <SpringPressable
+                onPress={() => setCategoryFilter('all')}
+                style={[
+                  styles.catChip,
+                  styles.catChipPinned,
+                  { backgroundColor: palette.surface, borderColor: palette.border },
+                  categoryFilter === 'all' && {
+                    backgroundColor: palette.inkDark,
+                    borderColor: palette.inkDark,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.catText,
+                    { color: palette.textSecondary },
+                    categoryFilter === 'all' && { color: palette.background, fontWeight: '700' },
+                  ]}
                 >
-                  <View style={styles.recordTop}>
-                    {pet && (
-                      <View style={styles.petTagPill}>
-                        <View
-                          style={[styles.petDot, { backgroundColor: pet.accentColor }]}
-                        />
-                        <Text style={styles.petTagText}>{pet.name}</Text>
-                      </View>
-                    )}
-                  <View style={styles.verifyBadge}>
-                    {isVet && <ShieldCheck size={13} color={PawlyColors.vetVerifiedText} />}
-                    <Text
+                  All
+                </Text>
+              </SpringPressable>
+
+              <ScrollView
+                horizontal
+                style={{ flex: 1 }}
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.catRow}
+              >
+                {SCROLL_CATEGORIES.map((cat) => {
+                  const active = categoryFilter === cat.key;
+                  return (
+                    <SpringPressable
+                      key={cat.key}
+                      onPress={() => setCategoryFilter(cat.key)}
                       style={[
-                        styles.verifyText,
-                        {
-                          color: isVet
-                            ? PawlyColors.vetVerifiedText
-                            : PawlyColors.ownerEnteredText,
+                        styles.catChip,
+                        { backgroundColor: palette.surface, borderColor: palette.border },
+                        active && {
+                          backgroundColor: palette.inkDark,
+                          borderColor: palette.inkDark,
                         },
                       ]}
                     >
-                      {isVet ? 'Vet-verified' : 'Owner-entered'}
-                    </Text>
-                  </View>
-                  </View>
-
-                  <Text style={styles.recordTitle}>{rec.title}</Text>
-                  <Text style={styles.recordNotes} numberOfLines={2}>
-                    {rec.notes}
-                  </Text>
-
-                  <View style={styles.recordFooter}>
-                    <View style={styles.clinicRow}>
-                      <Stethoscope size={13} color={PawlyColors.textSecondary} />
-                      <Text style={styles.recordMeta}>
-                        {rec.clinicName ?? 'Home log'}
+                      <Text
+                        style={[
+                          styles.catText,
+                          { color: palette.textSecondary },
+                          active && { color: palette.background, fontWeight: '700' },
+                        ]}
+                      >
+                        {cat.label}
                       </Text>
+                    </SpringPressable>
+                  );
+                })}
+              </ScrollView>
+            </View>
+          </View>
+
+          {/* Minimalist Health Records -> Tap to slide up VerifiedRecordSheet */}
+          <View style={styles.timeline}>
+            {filteredRecords.map((rec, index) => {
+              const pet = activePets.find((p) => p.id === rec.petId);
+              const isVet = rec.verification === 'vet-verified';
+              return (
+                <StaggerCard key={rec.id} index={index}>
+                  <SpringPressable
+                    onPress={() => setActiveRecord(rec)}
+                    style={[
+                      styles.recordCard,
+                      PawlyShadow.card,
+                      { backgroundColor: palette.surface, borderColor: palette.border },
+                    ]}
+                  >
+                    <View style={styles.recordTop}>
+                      <View style={styles.petTagPill}>
+                        {pet && (
+                          <View
+                            style={[styles.petDot, { backgroundColor: pet.accentColor }]}
+                          />
+                        )}
+                        <Text style={[styles.petTagText, { color: palette.textPrimary }]}>
+                          {pet?.name ?? 'Pet'} • {rec.date}
+                        </Text>
+                      </View>
+                      <View style={styles.verifyBadge}>
+                        {isVet && <ShieldCheck size={13} color={palette.vetVerifiedText} />}
+                        <Text
+                          style={[
+                            styles.verifyText,
+                            {
+                              color: isVet
+                                ? palette.vetVerifiedText
+                                : palette.textSecondary,
+                            },
+                          ]}
+                        >
+                          {isVet ? 'Vet-verified' : 'Owner-entered'}
+                        </Text>
+                      </View>
                     </View>
-                    <Text style={styles.recordDate}>{rec.date}</Text>
-                  </View>
-                </SpringPressable>
-              </StaggerCard>
-            );
-          })}
-        </View>
-      </ScrollView>
-    </View>
+
+                    <View style={styles.recordMainRow}>
+                      <Text
+                        style={[styles.recordTitle, { color: palette.textPrimary, flex: 1 }]}
+                        numberOfLines={1}
+                      >
+                        {rec.title}
+                      </Text>
+                      <ChevronRight size={17} color={palette.textMuted} />
+                    </View>
+                  </SpringPressable>
+                </StaggerCard>
+              );
+            })}
+          </View>
+        </ScrollView>
+
+        {/* Slide-up Verified Record Sheet (no new tab push) */}
+        <VerifiedRecordSheet
+          record={activeRecord}
+          pet={activeRecordPet}
+          onClose={() => setActiveRecord(null)}
+        />
+      </View>
+    </DirectionalTabScene>
   );
 }
 
@@ -248,12 +294,11 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: PawlyColors.background },
   header: {
     paddingHorizontal: PawlySpacing.lg,
-    paddingBottom: 8,
+    paddingBottom: 10,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  subtitle: { fontSize: 12, fontWeight: '500', color: PawlyColors.textSecondary },
   title: {
     fontSize: 21,
     fontWeight: '700',
@@ -292,15 +337,15 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   overviewTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  petName: { fontSize: 15.5, fontWeight: '700', color: PawlyColors.textPrimary },
-  petBreed: { fontSize: 12, color: PawlyColors.textSecondary },
-  weightChip: {
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: PawlyRadius.pill,
-    backgroundColor: PawlyColors.surfaceMuted,
+  nameWeightRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
   },
-  weightChipText: { fontSize: 11.5, fontWeight: '700', color: PawlyColors.inkDark },
+  petName: { fontSize: 15.5, fontWeight: '700', color: PawlyColors.textPrimary },
+  weightInlineText: { fontSize: 13.5, fontWeight: '600', color: PawlyColors.inkDark },
+  petBreed: { fontSize: 12, color: PawlyColors.textSecondary, marginTop: 1 },
   passportStrip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -326,41 +371,26 @@ const styles = StyleSheet.create({
   },
   okText: { fontSize: 12, fontWeight: '700', color: PawlyColors.vetVerifiedText },
   filterSection: { gap: 10 },
-  catRow: { paddingHorizontal: PawlySpacing.lg, gap: 8 },
+  catFilterRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingLeft: PawlySpacing.lg,
+  },
+  catChipPinned: {
+    marginRight: 8,
+  },
+  catRow: { paddingRight: PawlySpacing.lg, gap: 8 },
   catChip: {
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: PawlyRadius.pill,
-    backgroundColor: PawlyColors.surface,
     borderWidth: 1,
-    borderColor: PawlyColors.border,
   },
-  catChipActive: {
-    backgroundColor: PawlyColors.inkDark,
-    borderColor: PawlyColors.inkDark,
-  },
-  catText: { fontSize: 12.5, fontWeight: '600', color: PawlyColors.textSecondary },
-  catTextActive: { color: '#FFFFFF', fontWeight: '700' },
-  vetToggle: {
-    alignSelf: 'flex-start',
-    marginLeft: PawlySpacing.lg,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingVertical: 4,
-  },
-  vetToggleActive: {
-    paddingHorizontal: 10,
-    borderRadius: PawlyRadius.pill,
-    backgroundColor: PawlyColors.vetVerifiedText,
-  },
-  vetToggleText: { fontSize: 12, fontWeight: '700', color: PawlyColors.vetVerifiedText },
+  catText: { fontSize: 12.5, fontWeight: '600' },
   timeline: { paddingHorizontal: PawlySpacing.lg, gap: 10 },
   recordCard: {
-    backgroundColor: PawlyColors.surface,
     borderRadius: PawlyRadius.card,
     borderWidth: 1,
-    borderColor: PawlyColors.border,
     padding: PawlySpacing.md,
     gap: 8,
   },
@@ -371,18 +401,13 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   petDot: { width: 7, height: 7, borderRadius: 3.5 },
-  petTagText: { fontSize: 12.5, fontWeight: '700', color: PawlyColors.textPrimary },
+  petTagText: { fontSize: 12.5, fontWeight: '700' },
   verifyBadge: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   verifyText: { fontSize: 12, fontWeight: '700' },
-  recordTitle: { fontSize: 15.5, fontWeight: '700', color: PawlyColors.textPrimary },
-  recordNotes: { fontSize: 13, lineHeight: 19, color: PawlyColors.textSecondary },
-  recordFooter: {
+  recordTitle: { fontSize: 15.5, fontWeight: '700' },
+  recordMainRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: 2,
+    gap: 10,
   },
-  clinicRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  recordMeta: { fontSize: 12, color: PawlyColors.textSecondary, fontWeight: '600' },
-  recordDate: { fontSize: 12, color: PawlyColors.textMuted, fontWeight: '600' },
 });

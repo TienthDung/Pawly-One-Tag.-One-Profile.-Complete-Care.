@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Check, Clock, Plus, UserPlus } from 'lucide-react-native';
 import { PetContextBar } from '@/components/PetContextBar';
+import { DirectionalTabScene } from '@/components/FullScreenSlide';
 import { SlidingPillTabs, SpringPressable, StaggerCard } from '@/components/MotionPrimitives';
 import { PawlyColors, PawlyRadius, PawlyShadow, PawlySpacing } from '@/constants/theme';
 import { usePetStore } from '@/store/usePetStore';
@@ -46,12 +47,10 @@ export default function CareTabScreen() {
   );
 
   return (
-    <View style={styles.screen}>
+    <DirectionalTabScene tabKey="care">
+      <View style={styles.screen}>
       <View style={[styles.header, { paddingTop: Math.max(insets.top, 14) + 6 }]}>
-        <View>
-          <Text style={styles.subtitle}>Routines & Household</Text>
-          <Text style={styles.title}>Care & Family</Text>
-        </View>
+        <Text style={styles.title}>Care & Family</Text>
         <SpringPressable
           style={styles.addBtn}
           onPress={() =>
@@ -214,7 +213,8 @@ export default function CareTabScreen() {
           </>
         )}
       </ScrollView>
-    </View>
+      </View>
+    </DirectionalTabScene>
   );
 }
 
@@ -222,12 +222,11 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: PawlyColors.background },
   header: {
     paddingHorizontal: PawlySpacing.lg,
-    paddingBottom: 8,
+    paddingBottom: 10,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  subtitle: { fontSize: 12, fontWeight: '500', color: PawlyColors.textSecondary },
   title: {
     fontSize: 21,
     fontWeight: '700',

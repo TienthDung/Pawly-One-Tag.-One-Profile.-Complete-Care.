@@ -30,6 +30,9 @@ export interface CareTask {
   title: string;
   category: 'feeding' | 'medication' | 'walk' | 'grooming';
   timeSlot: string;
+  timeRange?: string;
+  scheduledDate: string; // YYYY-MM-DD
+  durationLabel?: string;
   daysOfWeek: number[]; // 0 = Sun ... 6 = Sat
   petIds: string[];
   completedByPet: Record<string, boolean>;
@@ -59,6 +62,23 @@ export interface FamilyMember {
   role: 'Owner' | 'Co-Caregiver' | 'Pet Sitter';
   email: string;
   petScope: 'all' | string[];
+  avatarInitials: string;
+  color: string;
+  handle?: string;
+  bio?: string;
+  joinedLabel?: string;
+  followersCount?: number;
+  isFollowing?: boolean;
+}
+
+export interface AvailableAccount {
+  id: string;
+  displayName: string;
+  email: string;
+  role: string;
+  householdName: string;
+  emergencyPhone: string;
+  bio: string;
   avatarInitials: string;
   color: string;
 }
@@ -133,6 +153,9 @@ export interface AuthUser {
   email: string;
   emergencyPhone: string;
   householdName: string;
+  bio?: string;
+  avatarUri?: string;
+  coverUri?: string;
 }
 
 export interface AppSettings {
@@ -191,11 +214,13 @@ export interface PetStoreState {
   addCareTask: (task: Omit<CareTask, 'id'>) => void;
   addMedicalRecord: (record: Omit<MedicalRecord, 'id'>, targetPetIds?: string[]) => void;
   inviteFamilyMember: (member: Omit<FamilyMember, 'id'>) => void;
+  toggleFollowMember: (memberId: string) => void;
   updatePrivacyRules: (patch: Partial<PrivacyRules>) => void;
   sendChatMessage: (roomId: string, text: string, options?: { imageUri?: string; richCard?: ChatMessage['richCard'] }) => void;
   setPlan: (plan: SubscriptionPlanId) => void;
   addInvoice: (invoice: Omit<InvoiceItem, 'id'>) => void;
   signInMock: (userPatch?: Partial<AuthUser>) => void;
+  switchAccount: (account: AvailableAccount) => void;
   completeOnboarding: () => void;
   signOutMock: () => void;
   updateUser: (patch: Partial<AuthUser>) => void;
@@ -267,6 +292,9 @@ const initialCareTasks: CareTask[] = [
     title: 'Breakfast',
     category: 'feeding',
     timeSlot: '07:30',
+    timeRange: '07:30 - 08:30',
+    scheduledDate: '2026-12-18',
+    durationLabel: '1h',
     daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
     petIds: ['pet-bo', 'pet-mit', 'pet-soc'],
     completedByPet: {
@@ -284,7 +312,10 @@ const initialCareTasks: CareTask[] = [
     id: 'task-walk-morning',
     title: 'Morning Walk',
     category: 'walk',
-    timeSlot: '08:15',
+    timeSlot: '08:30',
+    timeRange: '08:30 - 09:00',
+    scheduledDate: '2026-12-18',
+    durationLabel: '30m',
     daysOfWeek: [1, 2, 3, 4, 5, 6],
     petIds: ['pet-bo', 'pet-mit'],
     completedByPet: {
@@ -298,9 +329,12 @@ const initialCareTasks: CareTask[] = [
   },
   {
     id: 'task-probiotic',
-    title: 'Daily Probiotic Chew',
+    title: 'Daily Probiotic',
     category: 'medication',
     timeSlot: '12:30',
+    timeRange: '12:30 - 12:45',
+    scheduledDate: '2026-12-18',
+    durationLabel: '15m',
     daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
     petIds: ['pet-bo', 'pet-soc'],
     completedByPet: {
@@ -317,6 +351,9 @@ const initialCareTasks: CareTask[] = [
     title: 'Dinner',
     category: 'feeding',
     timeSlot: '18:30',
+    timeRange: '18:30 - 19:15',
+    scheduledDate: '2026-12-18',
+    durationLabel: '45m',
     daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
     petIds: ['pet-bo', 'pet-mit', 'pet-soc'],
     completedByPet: {
@@ -328,6 +365,25 @@ const initialCareTasks: CareTask[] = [
       'pet-bo': '120g + pumpkin topper',
       'pet-mit': '250g + fish oil pump',
       'pet-soc': '60g soft pate',
+    },
+  },
+  {
+    id: 'task-grooming',
+    title: 'Coat Brushing',
+    category: 'grooming',
+    timeSlot: '10:00',
+    timeRange: '10:00 - 10:30',
+    scheduledDate: '2026-12-19',
+    durationLabel: '30m',
+    daysOfWeek: [0, 6],
+    petIds: ['pet-mit', 'pet-soc'],
+    completedByPet: {
+      'pet-mit': false,
+      'pet-soc': false,
+    },
+    portionNotes: {
+      'pet-mit': 'Undercoat brush',
+      'pet-soc': 'Curly comb + ear check',
     },
   },
 ];
@@ -378,6 +434,11 @@ const initialFamilyMembers: FamilyMember[] = [
     petScope: 'all',
     avatarInitials: 'DT',
     color: PawlyColors.primary,
+    handle: '@dungtran',
+    bio: 'Dog mom of Bo, Mit & Soc. Tracking daily kibble, Thao Dien walks, and Smart Tag check-ins.',
+    joinedLabel: 'Joined 2025',
+    followersCount: 18,
+    isFollowing: true,
   },
   {
     id: 'fam-2',
@@ -387,6 +448,11 @@ const initialFamilyMembers: FamilyMember[] = [
     petScope: 'all',
     avatarInitials: 'LP',
     color: PawlyColors.petAccents.mit,
+    handle: '@linhpham',
+    bio: 'Morning walk captain & nutrition helper for Tran Pet Family. Always carries salmon treats.',
+    joinedLabel: 'Joined Jan 2026',
+    followersCount: 24,
+    isFollowing: true,
   },
   {
     id: 'fam-3',
@@ -396,6 +462,58 @@ const initialFamilyMembers: FamilyMember[] = [
     petScope: ['pet-bo', 'pet-soc'],
     avatarInitials: 'AL',
     color: PawlyColors.petAccents.soc,
+    handle: '@anle.pets',
+    bio: 'Certified weekend pet sitter in District 2. Specializing in small breeds and shy puppies.',
+    joinedLabel: 'Joined Mar 2026',
+    followersCount: 41,
+    isFollowing: false,
+  },
+];
+
+export const AVAILABLE_ACCOUNTS: AvailableAccount[] = [
+  {
+    id: 'acc-dung',
+    displayName: 'Dung Tran',
+    email: 'dung@pawly.app',
+    role: 'Owner',
+    householdName: 'Tran Pet Family',
+    emergencyPhone: '+84 908 123 456',
+    bio: 'Caring for Bo, Mit & Soc with daily routines and smart tag protection.',
+    avatarInitials: 'DT',
+    color: PawlyColors.primary,
+  },
+  {
+    id: 'acc-linh',
+    displayName: 'Linh Pham',
+    email: 'linh@pawly.app',
+    role: 'Co-Caregiver',
+    householdName: 'Tran Pet Family',
+    emergencyPhone: '+84 903 456 789',
+    bio: 'Co-caregiver helping with morning feedings, walks, and quick tag check-ins.',
+    avatarInitials: 'LP',
+    color: PawlyColors.petAccents.mit,
+  },
+  {
+    id: 'acc-an',
+    displayName: 'An Le',
+    email: 'an.sitter@pawly.app',
+    role: 'Pet Sitter',
+    householdName: 'Tran Pet Family',
+    emergencyPhone: '+84 912 778 899',
+    bio: 'Trusted weekend sitter covering Bo and Soc.',
+    avatarInitials: 'AL',
+    color: PawlyColors.petAccents.soc,
+  },
+  {
+    id: 'acc-google',
+    displayName: 'Dung Tran',
+    email: 'dung.tran@gmail.com',
+    role: 'Personal Google',
+    householdName: 'Tran Pet Family',
+    emergencyPhone: '+84 908 123 456',
+    bio: 'Personal Google backup sign-in synced with Tran Pet Family.',
+    avatarInitials: 'DT',
+    color: '#1E1D20',
   },
 ];
 
@@ -428,7 +546,7 @@ const initialNotificationsInbox: NotificationItem[] = [
     id: 'notif-1',
     type: 'alert',
     title: 'Rabies Booster Due Soon',
-    body: 'Bo is scheduled for Rabies Booster on Dec 28.',
+    body: 'Bo is scheduled for annual Rabies Booster on Dec 28 at Saigon Pet Care Clinic (Dr. Minh Nguyen). Please fast 2 hours prior and bring Bo’s Smart Tag for instant Vet-verified sync.',
     timestamp: '10m ago',
     read: false,
     petId: 'pet-bo',
@@ -437,7 +555,7 @@ const initialNotificationsInbox: NotificationItem[] = [
     id: 'notif-2',
     type: 'warning',
     title: 'Allergy Reminder',
-    body: 'Soc: Avoid dairy treats during grooming.',
+    body: 'Soc has a documented sensitivity to dairy treats and chicken protein snacks. Paws & Bubbles Grooming has been notified ahead of Saturday’s 10:00 spa appointment.',
     timestamp: '1h ago',
     read: false,
     petId: 'pet-soc',
@@ -446,7 +564,7 @@ const initialNotificationsInbox: NotificationItem[] = [
     id: 'notif-3',
     type: 'activity',
     title: 'Linh Pham • Breakfast',
-    body: 'Checked off Breakfast for Bo.',
+    body: 'Checked off Breakfast (120g salmon kibble) for Bo at 07:35 and updated daily portion water intake.',
     timestamp: '07:35',
     read: true,
     petId: 'pet-bo',
@@ -600,6 +718,7 @@ export const usePetStore = create<PetStoreState>((set, get) => ({
     email: 'dung@pawly.app',
     emergencyPhone: '+84 90 123 4567',
     householdName: 'Tran Pet Family',
+    bio: 'Caring for Bo, Mit & Soc with daily routines and smart tag protection.',
   },
   settings: {
     language: 'en',
@@ -764,8 +883,34 @@ export const usePetStore = create<PetStoreState>((set, get) => ({
     set((state) => ({
       familyMembers: [
         ...state.familyMembers,
-        { ...member, id: `fam-${Date.now()}` },
+        {
+          ...member,
+          id: `fam-${Date.now()}`,
+          handle:
+            member.handle ??
+            `@${member.name.toLowerCase().replace(/[^a-z0-9]/g, '') || 'caregiver'}`,
+          bio:
+            member.bio ??
+            `${member.role} supporting daily care and Smart Tag safety alerts.`,
+          joinedLabel: member.joinedLabel ?? 'Joined Recently',
+          followersCount: member.followersCount ?? 1,
+          isFollowing: member.isFollowing ?? false,
+        },
       ],
+    })),
+
+  toggleFollowMember: (memberId) =>
+    set((state) => ({
+      familyMembers: state.familyMembers.map((m) => {
+        if (m.id !== memberId) return m;
+        const nextFollow = !m.isFollowing;
+        const base = m.followersCount ?? 12;
+        return {
+          ...m,
+          isFollowing: nextFollow,
+          followersCount: Math.max(0, base + (nextFollow ? 1 : -1)),
+        };
+      }),
     })),
 
   updatePrivacyRules: (patch) =>
@@ -815,6 +960,22 @@ export const usePetStore = create<PetStoreState>((set, get) => ({
     set((state) => ({
       isAuthenticated: true,
       user: userPatch ? { ...state.user, ...userPatch } : state.user,
+    })),
+
+  switchAccount: (account) =>
+    set((state) => ({
+      isAuthenticated: true,
+      user: {
+        ...state.user,
+        id: account.id,
+        displayName: account.displayName,
+        email: account.email,
+        emergencyPhone: account.emergencyPhone,
+        householdName: account.householdName,
+        bio: account.bio,
+        avatarUri: undefined,
+        coverUri: undefined,
+      },
     })),
 
   completeOnboarding: () => set({ hasCompletedOnboarding: true }),

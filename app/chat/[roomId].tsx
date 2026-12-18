@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+/* Lucian UX/UI Prompt #005 & #078 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#005 */
+import React, { useRef, useState, type ComponentRef } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -11,7 +12,15 @@ import {
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
+import Animated, {
+  FadeInDown,
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withSpring,
+} from 'react-native-reanimated';
 import { ArrowLeft, Mic, Paperclip, Phone, Send, Video } from 'lucide-react-native';
+import { PushScreenSlide, SlideBackPressable } from '@/components/FullScreenSlide';
 import { SpringPressable } from '@/components/MotionPrimitives';
 import { PawlyColors, PawlySpacing } from '@/constants/theme';
 import { usePetStore } from '@/store/usePetStore';
@@ -24,11 +33,23 @@ export default function ChatRoomScreen() {
   const messages = chatMessages[room.id] ?? [];
 
   const [draft, setDraft] = useState('');
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+
+  const sendPlaneScale = useSharedValue(1);
+  const sendPlaneStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: sendPlaneScale.value }],
+  }));
 
   const handleSend = () => {
     if (!draft.trim()) return;
+    sendPlaneScale.value = withSequence(
+      withSpring(0.76, { damping: 14, stiffness: 320 }),
+      withSpring(1.12, { damping: 12, stiffness: 260 }),
+      withSpring(1, { damping: 16, stiffness: 240 })
+    );
     sendChatMessage(room.id, draft.trim());
     setDraft('');
+    setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 80);
   };
 
   const initials = room.title
@@ -39,18 +60,19 @@ export default function ChatRoomScreen() {
     .join('');
 
   return (
-    <KeyboardAvoidingView
-      style={styles.screen}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      <StatusBar style="light" />
+    <PushScreenSlide>
+      <KeyboardAvoidingView
+        style={styles.screen}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <StatusBar style="dark" />
 
-      {/* Orange Header matching reference thread screen */}
-      <View style={[styles.header, { paddingTop: Math.max(insets.top, 14) + 6 }]}>
-        <View style={styles.headerLeft}>
-          <SpringPressable onPress={() => router.back()} style={styles.backBtn}>
-            <ArrowLeft size={20} color="#FFFFFF" />
-          </SpringPressable>
+        {/* White Header + Orange Call / Video Call Container with White Icons */}
+        <View style={[styles.header, { paddingTop: Math.max(insets.top, 14) + 6 }]}>
+          <View style={styles.headerLeft}>
+            <SlideBackPressable style={styles.backBtn}>
+              <ArrowLeft size={20} color={PawlyColors.inkDark} />
+            </SlideBackPressable>
           <View style={styles.avatarWrap}>
             <View style={styles.avatar}>
               <Text style={styles.avatarText}>{initials}</Text>
@@ -65,37 +87,44 @@ export default function ChatRoomScreen() {
           </View>
         </View>
 
-        <View style={styles.headerRightTab}>
+        <View style={styles.headerCallContainer}>
           <SpringPressable style={styles.actionIcon}>
-            <Video size={19} color={PawlyColors.inkDark} />
+            <Video size={19} color="#FFFFFF" />
           </SpringPressable>
           <SpringPressable style={styles.actionIcon}>
-            <Phone size={18} color={PawlyColors.inkDark} />
+            <Phone size={18} color="#FFFFFF" />
           </SpringPressable>
         </View>
       </View>
 
-      {/* Message Bubbles */}
+      {/* White Chat Canvas: Incoming = Orange, Outgoing = Light Neutral */}
       <ScrollView
+        ref={scrollRef}
         contentContainerStyle={styles.messagesWrap}
         showsVerticalScrollIndicator={false}
       >
         {messages.map((msg) => (
-          <View
+          <Animated.View
             key={msg.id}
+            entering={FadeInDown.duration(260).springify().damping(18)}
             style={[
               styles.bubble,
-              msg.isMe ? styles.bubbleMe : styles.bubbleOther,
+              msg.isMe ? styles.bubbleMe : styles.bubbleIncoming,
             ]}
           >
-            <Text style={[styles.msgText, msg.isMe ? styles.msgTextMe : styles.msgTextOther]}>
+            <Text
+              style={[
+                styles.msgText,
+                msg.isMe ? styles.msgTextMe : styles.msgTextIncoming,
+              ]}
+            >
               {msg.text}
             </Text>
-          </View>
+          </Animated.View>
         ))}
       </ScrollView>
 
-      {/* Bottom White Floating Input Pill + White Send Circle */}
+      {/* Composer */}
       <View
         style={[
           styles.inputRow,
@@ -116,22 +145,28 @@ export default function ChatRoomScreen() {
         </View>
 
         <SpringPressable style={styles.sendCircle} onPress={handleSend}>
-          <Send size={18} color={PawlyColors.primary} />
+          <Animated.View style={sendPlaneStyle}>
+            <Send size={18} color="#FFFFFF" />
+          </Animated.View>
         </SpringPressable>
       </View>
-    </KeyboardAvoidingView>
+      </KeyboardAvoidingView>
+    </PushScreenSlide>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: PawlyColors.primary },
+  screen: { flex: 1, backgroundColor: '#FFFFFF' },
   header: {
     paddingLeft: PawlySpacing.md,
-    paddingBottom: 14,
+    paddingBottom: 12,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 10,
+    backgroundColor: '#FFFFFF',
+    borderBottomWidth: 1,
+    borderBottomColor: PawlyColors.neutral20,
   },
   headerLeft: {
     flex: 1,
@@ -150,11 +185,11 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: 'rgba(255,255,255,0.28)',
+    backgroundColor: PawlyColors.primary50,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: { fontSize: 14, fontWeight: '700', color: '#FFFFFF' },
+  avatarText: { fontSize: 14, fontWeight: '700', color: PawlyColors.primary },
   onlineDot: {
     position: 'absolute',
     top: 0,
@@ -162,17 +197,17 @@ const styles = StyleSheet.create({
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: '#2B8A3E',
+    backgroundColor: PawlyColors.vetVerifiedText,
     borderWidth: 2,
-    borderColor: PawlyColors.primary,
+    borderColor: '#FFFFFF',
   },
-  roomTitle: { fontSize: 16, fontWeight: '700', color: '#FFFFFF' },
-  statusText: { fontSize: 11.5, color: 'rgba(255,255,255,0.85)' },
-  headerRightTab: {
+  roomTitle: { fontSize: 16, fontWeight: '700', color: PawlyColors.inkDark },
+  statusText: { fontSize: 11.5, color: PawlyColors.neutral50 },
+  headerCallContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: PawlyColors.primary,
     paddingLeft: 14,
     paddingRight: 16,
     paddingVertical: 10,
@@ -187,7 +222,7 @@ const styles = StyleSheet.create({
   },
   messagesWrap: {
     paddingHorizontal: PawlySpacing.lg,
-    paddingTop: 10,
+    paddingTop: 14,
     paddingBottom: 20,
     gap: 10,
   },
@@ -197,18 +232,18 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     borderRadius: 18,
   },
-  bubbleOther: {
+  bubbleIncoming: {
     alignSelf: 'flex-start',
-    backgroundColor: 'rgba(255, 255, 255, 0.24)',
+    backgroundColor: PawlyColors.primary,
     borderBottomLeftRadius: 4,
   },
   bubbleMe: {
     alignSelf: 'flex-end',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: PawlyColors.neutral20,
     borderBottomRightRadius: 4,
   },
   msgText: { fontSize: 14.5, lineHeight: 20 },
-  msgTextOther: { color: '#FFFFFF', fontWeight: '500' },
+  msgTextIncoming: { color: '#FFFFFF', fontWeight: '500' },
   msgTextMe: { color: PawlyColors.inkDark, fontWeight: '500' },
   inputRow: {
     flexDirection: 'row',
@@ -216,12 +251,13 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingHorizontal: PawlySpacing.lg,
     paddingTop: 8,
+    backgroundColor: '#FFFFFF',
   },
   inputPill: {
     flex: 1,
     height: 48,
     borderRadius: 24,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: PawlyColors.neutral20,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
@@ -232,7 +268,7 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: PawlyColors.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },

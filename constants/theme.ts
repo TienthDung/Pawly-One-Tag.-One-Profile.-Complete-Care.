@@ -1,9 +1,9 @@
 import { Platform } from 'react-native';
 
 export const PawlyColors = {
-  // User-Specified Main & Primary Orange Scale (Light -> Dark)
-  primary: '#F59245',
-  primaryPressed: '#E38034',
+  // Primary Orange Scale (Main active softened to #F7A464 for comfortable viewing)
+  primary: '#F7A464',
+  primaryPressed: '#F59245',
   primary50: '#FDE9DA',
   primary100: '#FCDBC1',
   primary200: '#FAC9A2',
@@ -11,7 +11,7 @@ export const PawlyColors = {
   primary400: '#F7A464',
   primary500: '#F59245',
 
-  // User-Specified Neutral Scale (10% -> 50%)
+  // Neutral Scale (10% -> 50%)
   neutral10: '#FFFFFF',
   neutral20: '#F5F4F6',
   neutral30: '#E7E6EA',
@@ -27,16 +27,16 @@ export const PawlyColors = {
   borderWarm: '#FAC9A2',
 
   // Gradients
-  gradient: ['#F59245', '#F8B683', '#FCDBC1', '#FFFFFF'] as const,
-  splashGradient: ['#FDE9DA', '#F8B683', '#F59245'] as const,
+  gradient: ['#F7A464', '#F8B683', '#FCDBC1', '#FFFFFF'] as const,
+  splashGradient: ['#FDE9DA', '#F8B683', '#F7A464'] as const,
   primarySoft: '#FDE9DA',
   primaryTextOn: '#FFFFFF',
   inkDark: '#1E1D20',
 
   // Typography
   textPrimary: '#1E1D20',
-  textSecondary: '#888789',
-  textMuted: '#A8A7AC',
+  textSecondary: '#68676B',
+  textMuted: '#888789',
 
   // Semantic Status ONLY
   vetVerifiedBg: '#EBFBEE',
@@ -49,11 +49,11 @@ export const PawlyColors = {
 
   // Multi-Pet Identification Accents
   petAccents: {
-    bo: '#F59245',
-    mit: '#F7A464',
+    bo: '#F7A464',
+    mit: '#F59245',
     soc: '#F8B683',
   },
-  accentPalette: ['#F59245', '#F7A464', '#F8B683', '#FAC9A2', '#1E1D20', '#888789'] as const,
+  accentPalette: ['#F7A464', '#F59245', '#F8B683', '#FAC9A2', '#1E1D20', '#888789'] as const,
 } as const;
 
 export const PawlyRadius = {
@@ -76,71 +76,80 @@ export const PawlySpacing = {
 export const LiquidGlassStyles = {
   bar: Platform.select({
     web: {
-      backgroundColor: 'rgba(255, 255, 255, 0.54)',
-      borderWidth: 1.25,
-      borderColor: 'rgba(255, 255, 255, 0.82)',
-      backdropFilter: 'blur(32px) saturate(210%)',
-      boxShadow:
-        '0px 14px 36px rgba(30, 29, 32, 0.10), inset 0px 1.5px 1px rgba(255, 255, 255, 0.85), inset 0px -1px 2px rgba(245, 146, 69, 0.10)',
+      backgroundImage:
+        'linear-gradient(135deg, rgba(255, 255, 255, 0.85), rgba(253, 233, 218, 0.55))',
+      borderWidth: 1,
+      borderColor: 'rgba(255, 255, 255, 0.7)',
+      WebkitBackdropFilter: 'blur(16px)',
+      backdropFilter: 'blur(16px)',
+      boxShadow: '0px 10px 28px rgba(30, 29, 32, 0.09)',
     } as object,
     default: {
-      backgroundColor: 'rgba(255, 255, 255, 0.72)',
-      borderWidth: 1.2,
-      borderColor: 'rgba(255, 255, 255, 0.88)',
+      backgroundColor: 'rgba(255, 255, 255, 0.9)',
+      borderWidth: 1,
+      borderColor: '#E7E6EA',
       shadowColor: '#1E1D20',
-      shadowOffset: { width: 0, height: 10 },
-      shadowOpacity: 0.1,
-      shadowRadius: 20,
-      elevation: 8,
+      shadowOffset: { width: 0, height: 8 },
+      shadowOpacity: 0.09,
+      shadowRadius: 16,
+      elevation: 6,
     },
   }),
   onOrange: Platform.select({
     web: {
-      backgroundColor: 'rgba(255, 255, 255, 0.22)',
-      borderWidth: 1.2,
-      borderColor: 'rgba(255, 255, 255, 0.62)',
-      backdropFilter: 'blur(24px) saturate(200%)',
-      boxShadow:
-        'inset 0px 1.5px 1px rgba(255, 255, 255, 0.72), 0px 8px 20px rgba(245, 146, 69, 0.18)',
+      backgroundImage:
+        'linear-gradient(135deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.14))',
+      borderWidth: 1,
+      borderColor: 'rgba(255, 255, 255, 0.48)',
+      WebkitBackdropFilter: 'blur(14px)',
+      backdropFilter: 'blur(14px)',
+      boxShadow: '0px 6px 16px rgba(30, 29, 32, 0.08)',
     } as object,
     default: {
-      backgroundColor: 'rgba(255, 255, 255, 0.26)',
-      borderWidth: 1.2,
-      borderColor: 'rgba(255, 255, 255, 0.65)',
+      backgroundColor: 'rgba(255, 255, 255, 0.24)',
+      borderWidth: 1,
+      borderColor: 'rgba(255, 255, 255, 0.48)',
     },
   }),
   searchPill: Platform.select({
     web: {
-      backgroundColor: 'rgba(255, 255, 255, 0.30)',
-      borderWidth: 1.2,
-      borderColor: 'rgba(255, 255, 255, 0.68)',
-      backdropFilter: 'blur(26px) saturate(200%)',
-      boxShadow:
-        'inset 0px 1.5px 1px rgba(255, 255, 255, 0.78), 0px 8px 22px rgba(30, 29, 32, 0.06)',
+      backgroundImage:
+        'linear-gradient(135deg, rgba(255, 255, 255, 0.96), rgba(255, 255, 255, 0.88))',
+      borderWidth: 1,
+      borderColor: 'rgba(255, 255, 255, 0.85)',
+      WebkitBackdropFilter: 'blur(14px)',
+      backdropFilter: 'blur(14px)',
+      boxShadow: '0px 8px 22px rgba(30, 29, 32, 0.08)',
     } as object,
     default: {
-      backgroundColor: 'rgba(255, 255, 255, 0.38)',
-      borderWidth: 1.2,
-      borderColor: 'rgba(255, 255, 255, 0.72)',
+      backgroundColor: '#FFFFFF',
+      borderWidth: 1,
+      borderColor: '#E7E6EA',
+      shadowColor: '#1E1D20',
+      shadowOffset: { width: 0, height: 6 },
+      shadowOpacity: 0.08,
+      shadowRadius: 14,
+      elevation: 4,
     },
   }),
   card: Platform.select({
     web: {
-      backgroundColor: 'rgba(255, 255, 255, 0.66)',
-      borderWidth: 1.25,
-      borderColor: 'rgba(255, 255, 255, 0.88)',
-      backdropFilter: 'blur(28px) saturate(205%)',
-      boxShadow:
-        '0px 12px 32px rgba(30, 29, 32, 0.07), inset 0px 1.5px 1px rgba(255, 255, 255, 0.92), inset 0px -1px 2px rgba(245, 146, 69, 0.08)',
+      backgroundImage:
+        'linear-gradient(145deg, rgba(255, 255, 255, 0.94), rgba(253, 233, 218, 0.36))',
+      borderWidth: 1,
+      borderColor: 'rgba(255, 255, 255, 0.85)',
+      WebkitBackdropFilter: 'blur(16px)',
+      backdropFilter: 'blur(16px)',
+      boxShadow: '0px 10px 26px rgba(30, 29, 32, 0.08)',
     } as object,
     default: {
-      backgroundColor: 'rgba(255, 255, 255, 0.85)',
-      borderWidth: 1.2,
-      borderColor: '#FFFFFF',
+      backgroundColor: '#FFFFFF',
+      borderWidth: 1,
+      borderColor: '#E7E6EA',
       shadowColor: '#1E1D20',
       shadowOffset: { width: 0, height: 6 },
-      shadowOpacity: 0.07,
-      shadowRadius: 16,
+      shadowOpacity: 0.08,
+      shadowRadius: 14,
       elevation: 4,
     },
   }),
@@ -149,29 +158,74 @@ export const LiquidGlassStyles = {
 export const PawlyShadow = {
   card: Platform.select({
     web: {
-      boxShadow: '0px 6px 22px rgba(30, 29, 32, 0.05)',
-    },
+      boxShadow: '0px 8px 24px rgba(30, 29, 32, 0.08)',
+    } as object,
     default: {
       shadowColor: '#1E1D20',
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.05,
-      shadowRadius: 12,
-      elevation: 2,
+      shadowOffset: { width: 0, height: 6 },
+      shadowOpacity: 0.08,
+      shadowRadius: 14,
+      elevation: 4,
     },
   }),
   floating: Platform.select({
     web: {
-      boxShadow: '0px 10px 26px rgba(245, 146, 69, 0.34)',
-    },
+      boxShadow: '0px 12px 28px rgba(30, 29, 32, 0.16)',
+    } as object,
     default: {
-      shadowColor: '#F59245',
+      shadowColor: '#1E1D20',
       shadowOffset: { width: 0, height: 8 },
-      shadowOpacity: 0.3,
-      shadowRadius: 16,
-      elevation: 6,
+      shadowOpacity: 0.16,
+      shadowRadius: 18,
+      elevation: 7,
     },
   }),
 } as const;
+
+export function getPawlyPalette(mode: 'light' | 'dark' = 'light') {
+  if (mode === 'dark') {
+    return {
+      mode: 'dark' as const,
+      background: '#0E0E11',
+      surface: '#17171C',
+      surfaceMuted: '#222228',
+      surfaceWarm: 'rgba(247, 164, 100, 0.16)',
+      border: '#2B2B34',
+      textPrimary: '#F5F4F6',
+      textSecondary: '#A8A7AE',
+      textMuted: '#78777E',
+      inkDark: '#F5F4F6',
+      primary: PawlyColors.primary,
+      primaryPressed: PawlyColors.primaryPressed,
+      primary50: 'rgba(247, 164, 100, 0.16)',
+      lostBg: 'rgba(229, 72, 77, 0.14)',
+      lostText: '#FF7D85',
+      lostBorder: PawlyColors.lostBorder,
+      vetVerifiedBg: 'rgba(43, 138, 62, 0.16)',
+      vetVerifiedText: '#6CE085',
+    };
+  }
+  return {
+    mode: 'light' as const,
+    background: PawlyColors.background,
+    surface: PawlyColors.surface,
+    surfaceMuted: PawlyColors.surfaceMuted,
+    surfaceWarm: PawlyColors.surfaceWarm,
+    border: PawlyColors.border,
+    textPrimary: PawlyColors.textPrimary,
+    textSecondary: PawlyColors.textSecondary,
+    textMuted: PawlyColors.textMuted,
+    inkDark: PawlyColors.inkDark,
+    primary: PawlyColors.primary,
+    primaryPressed: PawlyColors.primaryPressed,
+    primary50: PawlyColors.primary50,
+    lostBg: PawlyColors.lostBg,
+    lostText: PawlyColors.lostText,
+    lostBorder: PawlyColors.lostBorder,
+    vetVerifiedBg: PawlyColors.vetVerifiedBg,
+    vetVerifiedText: PawlyColors.vetVerifiedText,
+  };
+}
 
 export const PawlyTheme = {
   colors: PawlyColors,

@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowLeft, MessageSquarePlus, MoreVertical, Pin, Search } from 'lucide-react-native';
+import { PushScreenSlide, SlideBackPressable } from '@/components/FullScreenSlide';
 import { SpringPressable, StaggerCard } from '@/components/MotionPrimitives';
 import { PawlyColors, PawlyRadius, PawlyShadow, PawlySpacing } from '@/constants/theme';
 import { ChatCategory, usePetStore } from '@/store/usePetStore';
@@ -39,13 +40,14 @@ export default function ChatInboxScreen() {
       : PawlyColors.inkDark;
 
   return (
-    <View style={styles.screen}>
-      {/* Clean Header matching reference */}
-      <View style={[styles.header, { paddingTop: Math.max(insets.top, 14) + 6 }]}>
-        <View style={styles.headerLeft}>
-          <SpringPressable onPress={() => router.back()} style={styles.iconBtn}>
-            <ArrowLeft size={20} color={PawlyColors.inkDark} />
-          </SpringPressable>
+    <PushScreenSlide>
+      <View style={styles.screen}>
+        {/* Clean Header matching reference */}
+        <View style={[styles.header, { paddingTop: Math.max(insets.top, 14) + 6 }]}>
+          <View style={styles.headerLeft}>
+            <SlideBackPressable style={styles.iconBtn}>
+              <ArrowLeft size={20} color={PawlyColors.inkDark} />
+            </SlideBackPressable>
           <View>
             <Text style={styles.helloLabel}>Hello,</Text>
             <Text style={styles.userName}>{user.displayName.split(' ')[0]}</Text>
@@ -162,7 +164,8 @@ export default function ChatInboxScreen() {
       >
         <MessageSquarePlus size={22} color="#FFFFFF" />
       </SpringPressable>
-    </View>
+      </View>
+    </PushScreenSlide>
   );
 }
 

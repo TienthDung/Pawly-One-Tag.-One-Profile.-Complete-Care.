@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AlertTriangle, Lock, MapPin, Phone, ShieldCheck } from 'lucide-react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
+import { PushScreenSlide } from '@/components/FullScreenSlide';
 import { PetAvatar } from '@/components/PetAvatar';
 import { SlidingPillTabs, SpringPressable } from '@/components/MotionPrimitives';
 import { PawlyColors, PawlyRadius, PawlyShadow, PawlySpacing } from '@/constants/theme';
@@ -16,7 +17,8 @@ export default function PublicPreviewScreen() {
   const isLost = mode === 'lost';
 
   return (
-    <View style={styles.screen}>
+    <PushScreenSlide>
+      <View style={styles.screen}>
       <ScreenHeader
         title="Public Web Profile"
         subtitle="What a finder sees when scanning QR/NFC"
@@ -103,7 +105,8 @@ export default function PublicPreviewScreen() {
           )}
         </View>
       </ScrollView>
-    </View>
+      </View>
+    </PushScreenSlide>
   );
 }
 

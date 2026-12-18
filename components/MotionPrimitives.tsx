@@ -16,7 +16,8 @@ import Animated, {
   useSharedValue,
   withSpring,
 } from 'react-native-reanimated';
-import { PawlyColors, PawlyRadius, PawlyShadow } from '@/constants/theme';
+import { getPawlyPalette, PawlyColors, PawlyRadius, PawlyShadow } from '@/constants/theme';
+import { usePetStore } from '@/store/usePetStore';
 
 const AnimatedPressableBase = Animated.createAnimatedComponent(Pressable);
 
@@ -97,6 +98,8 @@ export function SlidingPillTabs<T extends string>({
   onChange,
   style,
 }: SlidingPillTabsProps<T>) {
+  const themeMode = usePetStore((s) => s.settings.themeMode);
+  const palette = getPawlyPalette(themeMode);
   const [containerWidth, setContainerWidth] = useState(0);
   const activeIndex = Math.max(
     0,
@@ -127,9 +130,23 @@ export function SlidingPillTabs<T extends string>({
   };
 
   return (
-    <View style={[styles.pillContainer, style]} onLayout={handleLayout}>
+    <View
+      style={[
+        styles.pillContainer,
+        { backgroundColor: palette.surface, borderColor: palette.border },
+        style,
+      ]}
+      onLayout={handleLayout}
+    >
       {tabWidth > 0 && (
-        <Animated.View style={[styles.activePill, PawlyShadow.card, pillStyle]} />
+        <Animated.View
+          style={[
+            styles.activePill,
+            PawlyShadow.card,
+            { backgroundColor: palette.mode === 'dark' ? PawlyColors.primary : PawlyColors.textPrimary },
+            pillStyle,
+          ]}
+        />
       )}
       {options.map((opt) => {
         const isActive = opt.key === value;
@@ -141,7 +158,13 @@ export function SlidingPillTabs<T extends string>({
             accessibilityRole="tab"
             accessibilityState={{ selected: isActive }}
           >
-            <Text style={[styles.pillLabel, isActive && styles.pillLabelActive]}>
+            <Text
+              style={[
+                styles.pillLabel,
+                { color: palette.textSecondary },
+                isActive && styles.pillLabelActive,
+              ]}
+            >
               {opt.label}
             </Text>
           </Pressable>

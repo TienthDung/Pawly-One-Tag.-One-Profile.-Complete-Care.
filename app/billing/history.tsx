@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { CheckCircle2, RotateCcw } from 'lucide-react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
+import { PushScreenSlide } from '@/components/FullScreenSlide';
 import { SpringPressable } from '@/components/MotionPrimitives';
 import { PawlyColors, PawlyRadius, PawlyShadow, PawlySpacing } from '@/constants/theme';
 import { usePetStore } from '@/store/usePetStore';
@@ -11,7 +12,8 @@ export default function BillingHistoryScreen() {
   const [restored, setRestored] = useState(false);
 
   return (
-    <View style={styles.screen}>
+    <PushScreenSlide>
+      <View style={styles.screen}>
       <ScreenHeader title="Invoices & History" subtitle="Receipts & Restore Purchases" />
       <ScrollView contentContainerStyle={styles.content}>
         <SpringPressable
@@ -42,7 +44,8 @@ export default function BillingHistoryScreen() {
           </View>
         ))}
       </ScrollView>
-    </View>
+      </View>
+    </PushScreenSlide>
   );
 }
 

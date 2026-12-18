@@ -1,40 +1,57 @@
 import React, { useState } from 'react';
-import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
+import { PushScreenSlide } from '@/components/FullScreenSlide';
+import { PawlySwitch } from '@/components/PawlySwitch';
 import { SpringPressable } from '@/components/MotionPrimitives';
-import { PawlyColors, PawlyRadius, PawlyShadow, PawlySpacing } from '@/constants/theme';
+import { getPawlyPalette, PawlyColors, PawlyRadius, PawlyShadow, PawlySpacing } from '@/constants/theme';
 import { usePetStore } from '@/store/usePetStore';
 
 export default function SettingsPrivacyScreen() {
-  const { privacyRules, updatePrivacyRules } = usePetStore();
+  const { privacyRules, settings, updatePrivacyRules } = usePetStore();
+  const palette = getPawlyPalette(settings.themeMode);
   const [exported, setExported] = useState(false);
 
   return (
-    <View style={styles.screen}>
+    <PushScreenSlide>
+      <View style={[styles.screen, { backgroundColor: palette.background }]}>
       <ScreenHeader title="Privacy & Tag Defaults" />
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={[styles.card, PawlyShadow.card]}>
+        <View
+          style={[
+            styles.card,
+            PawlyShadow.card,
+            { backgroundColor: palette.surface, borderColor: palette.border },
+          ]}
+        >
           <View style={styles.row}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.title}>Default: Hide Phone in Normal Mode</Text>
-              <Text style={styles.sub}>Recommended for everyday walks</Text>
+              <Text style={[styles.title, { color: palette.textPrimary }]}>
+                Default: Hide Phone in Normal Mode
+              </Text>
+              <Text style={[styles.sub, { color: palette.textSecondary }]}>
+                Recommended for everyday walks
+              </Text>
             </View>
-            <Switch
+            <PawlySwitch
               value={!privacyRules.showPhoneWhenNormal}
               onValueChange={(v) => updatePrivacyRules({ showPhoneWhenNormal: !v })}
-              trackColor={{ false: PawlyColors.border, true: PawlyColors.primary }}
-              thumbColor="#FFFFFF"
+              accessibilityLabel="Hide phone when Smart Tag is in Normal Mode"
             />
           </View>
         </View>
 
-        <SpringPressable style={styles.exportBtn} onPress={() => setExported(true)}>
+        <SpringPressable
+          style={[styles.exportBtn, { backgroundColor: palette.surface, borderColor: palette.border }]}
+          onPress={() => setExported(true)}
+        >
           <Text style={styles.exportText}>
             {exported ? 'Pet Data Exported (JSON Mock)' : 'Export My Pet Data'}
           </Text>
         </SpringPressable>
       </ScrollView>
-    </View>
+      </View>
+    </PushScreenSlide>
   );
 }
 

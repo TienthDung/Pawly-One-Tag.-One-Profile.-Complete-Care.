@@ -3,18 +3,22 @@ import { View } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { PawlyColors } from '@/constants/theme';
+import { getPawlyPalette } from '@/constants/theme';
+import { usePetStore } from '@/store/usePetStore';
 
 export default function RootLayout() {
+  const themeMode = usePetStore((s) => s.settings.themeMode);
+  const palette = getPawlyPalette(themeMode);
+
   return (
     <SafeAreaProvider>
-      <View style={{ flex: 1, backgroundColor: PawlyColors.background }}>
-        <StatusBar style="dark" />
+      <View style={{ flex: 1, backgroundColor: palette.background }}>
+        <StatusBar style={themeMode === 'dark' ? 'light' : 'dark'} animated />
         <Stack
         screenOptions={{
           headerShown: false,
-          contentStyle: { backgroundColor: PawlyColors.background },
-          animation: 'fade_from_bottom',
+          contentStyle: { backgroundColor: palette.background },
+          animation: 'slide_from_right',
         }}
       >
         <Stack.Screen name="index" />
@@ -27,6 +31,7 @@ export default function RootLayout() {
         <Stack.Screen name="pets/new" />
         <Stack.Screen name="health/[recordId]" />
         <Stack.Screen name="health/add" />
+        <Stack.Screen name="health/pet/[petId]" />
         <Stack.Screen name="care/task-form" />
         <Stack.Screen name="care/invite-family" />
         <Stack.Screen name="safety/scan-qr" />

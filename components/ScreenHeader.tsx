@@ -1,11 +1,12 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { router } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { ArrowLeft } from 'lucide-react-native';
+import { usePushSlideBack } from '@/components/FullScreenSlide';
 import { SpringPressable } from '@/components/MotionPrimitives';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
-import { PawlyColors, PawlySpacing } from '@/constants/theme';
+import { getPawlyPalette, PawlySpacing } from '@/constants/theme';
+import { usePetStore } from '@/store/usePetStore';
 
 interface ScreenHeaderProps {
   title: string;
@@ -15,17 +16,31 @@ interface ScreenHeaderProps {
 
 export function ScreenHeader({ title, subtitle, rightElement }: ScreenHeaderProps) {
   const insets = useSafeAreaInsets();
+  const slideBack = usePushSlideBack();
+  const themeMode = usePetStore((s) => s.settings.themeMode);
+  const palette = getPawlyPalette(themeMode);
+
   return (
-    <View style={[styles.header, { paddingTop: Math.max(insets.top, 14) + 6 }]}>
-      <SpringPressable onPress={() => router.back()} style={styles.backBtn}>
-        <ArrowLeft size={20} color={PawlyColors.textPrimary} />
+    <View
+      style={[
+        styles.header,
+        {
+          paddingTop: Math.max(insets.top, 14) + 6,
+          backgroundColor: palette.background,
+          borderBottomColor: palette.border,
+        },
+      ]}
+    >
+      <StatusBar style={themeMode === 'dark' ? 'light' : 'dark'} />
+      <SpringPressable onPress={() => slideBack()} style={styles.backBtn}>
+        <ArrowLeft size={20} color={palette.textPrimary} />
       </SpringPressable>
       <View style={styles.titleWrap}>
-        <Text style={styles.title} numberOfLines={1}>
+        <Text style={[styles.title, { color: palette.textPrimary }]} numberOfLines={1}>
           {title}
         </Text>
         {subtitle ? (
-          <Text style={styles.subtitle} numberOfLines={1}>
+          <Text style={[styles.subtitle, { color: palette.textSecondary }]} numberOfLines={1}>
             {subtitle}
           </Text>
         ) : null}
@@ -42,9 +57,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: PawlyColors.background,
     borderBottomWidth: 1,
-    borderBottomColor: PawlyColors.border,
   },
   backBtn: {
     width: 36,
@@ -53,8 +66,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   titleWrap: { flex: 1 },
-  title: { fontSize: 18, fontWeight: '700', letterSpacing: -0.3, color: PawlyColors.textPrimary },
-  subtitle: { fontSize: 12, color: PawlyColors.textSecondary, marginTop: 1 },
+  title: { fontSize: 18, fontWeight: '700', letterSpacing: -0.3 },
+  subtitle: { fontSize: 12, marginTop: 1 },
   rightWrap: { minWidth: 40, alignItems: 'flex-end' },
 });
 

@@ -5,6 +5,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowLeft, PawPrint, QrCode, ShieldCheck } from 'lucide-react-native';
 import { PetAvatarPicker } from '@/components/PetAvatarPicker';
+import { PushScreenSlide, SlideBackPressable } from '@/components/FullScreenSlide';
 import { SpringPressable } from '@/components/MotionPrimitives';
 import { PawlyColors, PawlyRadius, PawlyShadow, PawlySpacing } from '@/constants/theme';
 import { usePetStore } from '@/store/usePetStore';
@@ -31,19 +32,20 @@ export default function PetDetailScreen() {
   };
 
   return (
-    <View style={styles.screen}>
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-        bounces={false}
-      >
-        {/* Top Pastel Hero Stage (Reference Image 1 & 2) */}
-        <View style={[styles.heroStage, { paddingTop: Math.max(insets.top, 14) + 8 }]}>
-          <View style={styles.topNav}>
-            <SpringPressable onPress={() => router.back()} style={styles.circleNavBtn}>
-              <ArrowLeft size={19} color={PawlyColors.inkDark} />
-            </SpringPressable>
+    <PushScreenSlide>
+      <View style={styles.screen}>
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+          bounces={false}
+        >
+          {/* Top Pastel Hero Stage (Reference Image 1 & 2) */}
+          <View style={[styles.heroStage, { paddingTop: Math.max(insets.top, 14) + 8 }]}>
+            <View style={styles.topNav}>
+              <SlideBackPressable style={styles.circleNavBtn}>
+                <ArrowLeft size={19} color={PawlyColors.inkDark} />
+              </SlideBackPressable>
             <SpringPressable
               onPress={() => router.push('/safety/public-preview')}
               style={styles.circleNavBtn}
@@ -146,7 +148,8 @@ export default function PetDetailScreen() {
           </SpringPressable>
         </View>
       </ScrollView>
-    </View>
+      </View>
+    </PushScreenSlide>
   );
 }
 

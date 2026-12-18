@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { Check } from 'lucide-react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
+import { PushScreenSlide } from '@/components/FullScreenSlide';
 import { SpringPressable } from '@/components/MotionPrimitives';
 import { PawlyColors, PawlyRadius, PawlyShadow, PawlySpacing } from '@/constants/theme';
 import { usePetStore } from '@/store/usePetStore';
@@ -35,6 +36,8 @@ export default function CareTaskFormScreen() {
       title: title.trim() || 'Care Task',
       category: 'grooming',
       timeSlot: timeSlot.trim() || '19:00',
+      scheduledDate: '2026-12-18',
+      durationLabel: '20m',
       daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
       petIds,
       completedByPet,
@@ -44,7 +47,8 @@ export default function CareTaskFormScreen() {
   };
 
   return (
-    <View style={styles.screen}>
+    <PushScreenSlide>
+      <View style={styles.screen}>
       <ScreenHeader title="New Shared Task" subtitle="Per-pet portion & dosage notes" />
       <ScrollView contentContainerStyle={styles.content}>
         <View style={[styles.card, PawlyShadow.card]}>
@@ -102,7 +106,8 @@ export default function CareTaskFormScreen() {
           </SpringPressable>
         </View>
       </ScrollView>
-    </View>
+      </View>
+    </PushScreenSlide>
   );
 }
 

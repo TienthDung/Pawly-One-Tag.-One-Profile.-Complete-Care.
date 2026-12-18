@@ -1,119 +1,291 @@
 import React, { useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { router } from 'expo-router';
-import { Check } from 'lucide-react-native';
+import { useLocalSearchParams } from 'expo-router';
 import { ScreenHeader } from '@/components/ScreenHeader';
-import { SpringPressable } from '@/components/MotionPrimitives';
-import { PawlyColors, PawlyRadius, PawlyShadow, PawlySpacing } from '@/constants/theme';
-import { MedicalCategory, usePetStore } from '@/store/usePetStore';
+import { PushScreenSlide, usePushSlideBack } from '@/components/FullScreenSlide';
+import { SlidingPillTabs, SpringPressable } from '@/components/MotionPrimitives';
+import { PawlySelect, PawlySelectOption } from '@/components/PawlySelect';
+import {
+  getPawlyPalette,
+  PawlyColors,
+  PawlyRadius,
+  PawlyShadow,
+  PawlySpacing,
+} from '@/constants/theme';
+import {
+  MedicalCategory,
+  RecordVerification,
+  usePetStore,
+} from '@/store/usePetStore';
 
-const CATEGORIES: MedicalCategory[] = ['deworming', 'vaccine', 'checkup', 'weight', 'allergy'];
+const CATEGORY_OPTIONS: PawlySelectOption<MedicalCategory>[] = [
+  { key: 'vaccine', label: 'Vaccine' },
+  { key: 'deworming', label: 'Deworming' },
+  { key: 'checkup', label: 'Checkup' },
+  { key: 'weight', label: 'Weight' },
+  { key: 'allergy', label: 'Allergy' },
+];
 
-export default function AddHealthRecordScreen() {
-  const { pets, addMedicalRecord } = usePetStore();
+function AddHealthRecordForm() {
+  const slideBack = usePushSlideBack();
+  const { petId: initialPetParam } = useLocalSearchParams<{ petId?: string }>();
+  const { pets, selectedPetId, settings, addMedicalRecord, updatePet } = usePetStore();
+  const palette = getPawlyPalette(settings.themeMode);
+
   const activePets = pets.filter((p) => !p.archived);
+  const petOptions: PawlySelectOption<string>[] = activePets.map((p) => ({
+    key: p.id,
+    label: p.name,
+  }));
 
-  const [selectedIds, setSelectedIds] = useState<string[]>(activePets.map((p) => p.id));
-  const [category, setCategory] = useState<MedicalCategory>('deworming');
-  const [title, setTitle] = useState('Monthly Heartworm & Flea Chew');
-  const [notes, setNotes] = useState('Administered with evening meal.');
+  const initialValidPet =
+    typeof initialPetParam === 'string' && activePets.some((p) => p.id === initialPetParam)
+      ? initialPetParam
+      : undefined;
+  const scopedPet =
+    selectedPetId !== 'all' && activePets.some((p) => p.id === selectedPetId)
+      ? selectedPetId
+      : undefined;
 
-  const togglePet = (id: string) => {
-    setSelectedIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-    );
-  };
+  const [petId, setPetId] = useState<string>(
+    initialValidPet ?? scopedPet ?? activePets[0]?.id ?? ''
+  );
+  const [category, setCategory] = useState<MedicalCategory>('vaccine');
+  const [openDropdown, setOpenDropdown] = useState<'pet' | 'category' | null>(null);
+  const [verification, setVerification] = useState<RecordVerification>('owner-entered');
+  const [title, setTitle] = useState('');
+  const [recordDate, setRecordDate] = useState('2026-12-18');
+  const [nextDueDate, setNextDueDate] = useState('');
+  const [clinicName, setClinicName] = useState('');
+  const [vetName, setVetName] = useState('');
+  const [weightInput, setWeightInput] = useState('');
+  const [notes, setNotes] = useState('');
 
   const handleSave = () => {
-    const targets = selectedIds.length > 0 ? selectedIds : [activePets[0].id];
-    addMedicalRecord(
-      {
-        petId: targets[0],
-        title: title.trim() || 'Health Log',
-        category,
-        date: '2026-12-17',
-        verification: 'owner-entered',
-        notes: notes.trim() || 'Logged by owner.',
-      },
-      targets
-    );
-    router.back();
+    const targetPetId = petId || activePets[0]?.id;
+    if (!targetPetId) return;
+
+    const parsedWeight = Number(weightInput.replace(',', '.'));
+    const hasValidWeight =
+      weightInput.trim() !== '' && !Number.isNaN(parsedWeight) && parsedWeight > 0;
+
+    addMedicalRecord({
+      petId: targetPetId,
+      title: title.trim() || `${category.charAt(0).toUpperCase()}${category.slice(1)} Log`,
+      category,
+      date: recordDate.trim() || '2026-12-18',
+      verification,
+      clinicName: clinicName.trim() || undefined,
+      vetName: vetName.trim() || undefined,
+      weightKg: hasValidWeight ? parsedWeight : undefined,
+      nextDueDate: nextDueDate.trim() || undefined,
+      notes: notes.trim() || 'Logged in Pawly.',
+    });
+
+    if (hasValidWeight) {
+      updatePet(targetPetId, { weightKg: parsedWeight });
+    }
+
+    slideBack();
   };
 
   return (
-    <View style={styles.screen}>
-      <ScreenHeader
-        title="Add Medical Record"
-        subtitle="Supports Batch Entry for multiple pets"
-      />
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={[styles.card, PawlyShadow.card]}>
+    <View style={[styles.screen, { backgroundColor: palette.background }]}>
+      <ScreenHeader title="Add Health Record" />
+
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        <View
+          style={[
+            styles.card,
+            PawlyShadow.card,
+            { backgroundColor: palette.surface, borderColor: palette.border },
+          ]}
+        >
+          {/* Pet Dropdown (Single-Pet Selection) */}
+          {petOptions.length > 0 && (
+            <PawlySelect
+              label="Pets"
+              options={petOptions}
+              value={petId}
+              open={openDropdown === 'pet'}
+              onToggleOpen={() =>
+                setOpenDropdown((cur) => (cur === 'pet' ? null : 'pet'))
+              }
+              onChange={setPetId}
+            />
+          )}
+
+          {/* Category Dropdown */}
+          <PawlySelect
+            label="Category"
+            options={CATEGORY_OPTIONS}
+            value={category}
+            open={openDropdown === 'category'}
+            onToggleOpen={() =>
+              setOpenDropdown((cur) => (cur === 'category' ? null : 'category'))
+            }
+            onChange={setCategory}
+          />
+
+          {/* Record Title */}
           <View style={styles.field}>
-            <Text style={styles.label}>Select Pets (Batch Entry)</Text>
-            <View style={styles.chipRow}>
-              {activePets.map((pet) => {
-                const active = selectedIds.includes(pet.id);
-                return (
-                  <SpringPressable
-                    key={pet.id}
-                    onPress={() => togglePet(pet.id)}
-                    style={[
-                      styles.petChip,
-                      active && {
-                        backgroundColor: pet.accentColor,
-                        borderColor: pet.accentColor,
-                      },
-                    ]}
-                  >
-                    {active && <Check size={13} color="#FFFFFF" strokeWidth={3} />}
-                    <Text style={[styles.petChipText, active && { color: '#FFFFFF' }]}>
-                      {pet.name}
-                    </Text>
-                  </SpringPressable>
-                );
-              })}
+            <Text style={[styles.label, { color: palette.textPrimary }]}>Title</Text>
+            <TextInput
+              value={title}
+              onChangeText={setTitle}
+              placeholder="e.g. Rabies Booster / Annual Checkup"
+              placeholderTextColor={palette.textMuted}
+              style={[
+                styles.input,
+                {
+                  backgroundColor: palette.background,
+                  borderColor: palette.border,
+                  color: palette.textPrimary,
+                },
+              ]}
+            />
+          </View>
+
+          {/* Date & Next Due Date */}
+          <View style={styles.twoCol}>
+            <View style={[styles.field, { flex: 1 }]}>
+              <Text style={[styles.label, { color: palette.textPrimary }]}>Date</Text>
+              <TextInput
+                value={recordDate}
+                onChangeText={setRecordDate}
+                placeholder="YYYY-MM-DD"
+                placeholderTextColor={palette.textMuted}
+                style={[
+                  styles.input,
+                  {
+                    backgroundColor: palette.background,
+                    borderColor: palette.border,
+                    color: palette.textPrimary,
+                  },
+                ]}
+              />
+            </View>
+
+            <View style={[styles.field, { flex: 1 }]}>
+              <Text style={[styles.label, { color: palette.textPrimary }]}>Next Due Date</Text>
+              <TextInput
+                value={nextDueDate}
+                onChangeText={setNextDueDate}
+                placeholder="YYYY-MM-DD (optional)"
+                placeholderTextColor={palette.textMuted}
+                style={[
+                  styles.input,
+                  {
+                    backgroundColor: palette.background,
+                    borderColor: palette.border,
+                    color: palette.textPrimary,
+                  },
+                ]}
+              />
             </View>
           </View>
 
+          {/* Verification Source */}
           <View style={styles.field}>
-            <Text style={styles.label}>Category</Text>
-            <View style={styles.chipRow}>
-              {CATEGORIES.map((c) => {
-                const active = category === c;
-                return (
-                  <SpringPressable
-                    key={c}
-                    onPress={() => setCategory(c)}
-                    style={[styles.catChip, active && styles.catChipActive]}
-                  >
-                    <Text style={[styles.catText, active && { color: '#FFFFFF' }]}>
-                      {c}
-                    </Text>
-                  </SpringPressable>
-                );
-              })}
+            <Text style={[styles.label, { color: palette.textPrimary }]}>Verification</Text>
+            <SlidingPillTabs
+              options={[
+                { key: 'owner-entered', label: 'Owner-entered' },
+                { key: 'vet-verified', label: 'Vet-verified' },
+              ]}
+              value={verification}
+              onChange={setVerification}
+            />
+          </View>
+
+          {/* Clinic & Vet */}
+          <View style={styles.twoCol}>
+            <View style={[styles.field, { flex: 1 }]}>
+              <Text style={[styles.label, { color: palette.textPrimary }]}>Clinic Name</Text>
+              <TextInput
+                value={clinicName}
+                onChangeText={setClinicName}
+                placeholder="e.g. Saigon Pet Care"
+                placeholderTextColor={palette.textMuted}
+                style={[
+                  styles.input,
+                  {
+                    backgroundColor: palette.background,
+                    borderColor: palette.border,
+                    color: palette.textPrimary,
+                  },
+                ]}
+              />
+            </View>
+
+            <View style={[styles.field, { flex: 1 }]}>
+              <Text style={[styles.label, { color: palette.textPrimary }]}>Veterinarian</Text>
+              <TextInput
+                value={vetName}
+                onChangeText={setVetName}
+                placeholder="e.g. Dr. Minh"
+                placeholderTextColor={palette.textMuted}
+                style={[
+                  styles.input,
+                  {
+                    backgroundColor: palette.background,
+                    borderColor: palette.border,
+                    color: palette.textPrimary,
+                  },
+                ]}
+              />
             </View>
           </View>
 
+          {/* Weight */}
           <View style={styles.field}>
-            <Text style={styles.label}>Record Title</Text>
-            <TextInput value={title} onChangeText={setTitle} style={styles.input} />
+            <Text style={[styles.label, { color: palette.textPrimary }]}>
+              Weight (kg, optional)
+            </Text>
+            <TextInput
+              value={weightInput}
+              onChangeText={setWeightInput}
+              keyboardType="decimal-pad"
+              placeholder="e.g. 11.4"
+              placeholderTextColor={palette.textMuted}
+              style={[
+                styles.input,
+                {
+                  backgroundColor: palette.background,
+                  borderColor: palette.border,
+                  color: palette.textPrimary,
+                },
+              ]}
+            />
           </View>
 
+          {/* Notes */}
           <View style={styles.field}>
-            <Text style={styles.label}>Notes</Text>
+            <Text style={[styles.label, { color: palette.textPrimary }]}>Clinical Notes</Text>
             <TextInput
               value={notes}
               onChangeText={setNotes}
+              placeholder="Dosage, observations, injection site..."
+              placeholderTextColor={palette.textMuted}
               multiline
-              style={[styles.input, styles.textArea]}
+              style={[
+                styles.input,
+                styles.textArea,
+                {
+                  backgroundColor: palette.background,
+                  borderColor: palette.border,
+                  color: palette.textPrimary,
+                },
+              ]}
             />
           </View>
 
           <SpringPressable style={[styles.saveBtn, PawlyShadow.floating]} onPress={handleSave}>
-            <Text style={styles.saveText}>
-              Save for {selectedIds.length || 1} Pet{selectedIds.length > 1 ? 's' : ''}
-            </Text>
+            <Text style={styles.saveText}>Save</Text>
           </SpringPressable>
         </View>
       </ScrollView>
@@ -121,54 +293,37 @@ export default function AddHealthRecordScreen() {
   );
 }
 
+export default function AddHealthRecordScreen() {
+  return (
+    <PushScreenSlide>
+      <AddHealthRecordForm />
+    </PushScreenSlide>
+  );
+}
+
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: PawlyColors.background },
-  content: { padding: PawlySpacing.lg },
+  screen: { flex: 1 },
+  content: { padding: PawlySpacing.lg, paddingBottom: 48 },
   card: {
-    backgroundColor: PawlyColors.surface,
     borderRadius: PawlyRadius.cardLg,
     borderWidth: 1,
-    borderColor: PawlyColors.border,
     padding: PawlySpacing.xl,
     gap: PawlySpacing.md,
   },
-  field: { gap: 8 },
-  label: { fontSize: 13, fontWeight: '700', color: PawlyColors.textPrimary },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  petChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 13,
-    paddingVertical: 7,
-    borderRadius: PawlyRadius.pill,
-    backgroundColor: PawlyColors.background,
-    borderWidth: 1,
-    borderColor: PawlyColors.border,
-  },
-  petChipText: { fontSize: 13, fontWeight: '700', color: PawlyColors.textPrimary },
-  catChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: PawlyRadius.pill,
-    backgroundColor: PawlyColors.surfaceMuted,
-  },
-  catChipActive: { backgroundColor: PawlyColors.textPrimary },
-  catText: { fontSize: 12.5, fontWeight: '700', color: PawlyColors.textSecondary, textTransform: 'capitalize' },
+  field: { gap: 7 },
+  twoCol: { flexDirection: 'row', gap: 10 },
+  label: { fontSize: 13, fontWeight: '700' },
   input: {
-    height: 48,
+    height: 46,
     borderRadius: PawlyRadius.md,
     borderWidth: 1,
-    borderColor: PawlyColors.border,
-    backgroundColor: PawlyColors.background,
     paddingHorizontal: 14,
-    fontSize: 15,
-    color: PawlyColors.textPrimary,
+    fontSize: 14.5,
   },
-  textArea: { height: 96, paddingTop: 12, textAlignVertical: 'top' },
+  textArea: { height: 92, paddingTop: 12, textAlignVertical: 'top' },
   saveBtn: {
-    height: 52,
-    borderRadius: 16,
+    height: 50,
+    borderRadius: 25,
     backgroundColor: PawlyColors.primary,
     alignItems: 'center',
     justifyContent: 'center',

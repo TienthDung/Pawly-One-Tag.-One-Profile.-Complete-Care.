@@ -9,13 +9,18 @@ import { usePetStore } from '@/store/usePetStore';
 
 interface PetContextBarProps {
   showHeader?: boolean;
+  showAdd?: boolean;
+  title?: string;
 }
 
 /**
- * Circular Category / Pet Selector matching user's Figma mockup:
- * [ All (orange paw) ] [ Bo ] [ Mit ] [ Soc ] [ Add more (+) ]
+ * Circular Pet Selector with pinned "All" on the left and horizontally scrollable pets beside it.
  */
-export function PetContextBar({ showHeader = false }: PetContextBarProps) {
+export function PetContextBar({
+  showHeader = false,
+  showAdd = true,
+  title = 'My Pets',
+}: PetContextBarProps) {
   const pets = usePetStore((s) => s.pets);
   const selectedPetId = usePetStore((s) => s.selectedPetId);
   const selectPet = usePetStore((s) => s.selectPet);
@@ -27,20 +32,16 @@ export function PetContextBar({ showHeader = false }: PetContextBarProps) {
     <View style={styles.wrapper}>
       {showHeader && (
         <View style={styles.headerRow}>
-          <Text style={styles.headerTitle}>Category</Text>
+          <Text style={styles.headerTitle}>{title}</Text>
           <SpringPressable onPress={() => router.push('/pets' as Href)}>
             <Text style={styles.seeAll}>See All</Text>
           </SpringPressable>
         </View>
       )}
 
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.row}
-      >
-        {/* All Circle */}
-        <SpringPressable onPress={() => selectPet('all')} style={styles.itemCol}>
+      <View style={styles.pinnedContainer}>
+        {/* Pinned All Circle fixed on the left */}
+        <SpringPressable onPress={() => selectPet('all')} style={styles.pinnedAllCol}>
           <View
             style={[
               styles.circle,
@@ -49,7 +50,7 @@ export function PetContextBar({ showHeader = false }: PetContextBarProps) {
           >
             <PawPrint
               size={24}
-              color={selectedPetId === 'all' ? '#FFFFFF' : PawlyColors.neutral50}
+              color="#FFFFFF"
               fill={selectedPetId === 'all' ? '#FFFFFF' : 'none'}
             />
             {anyLost && <View style={styles.lostMiniDot} />}
@@ -64,52 +65,60 @@ export function PetContextBar({ showHeader = false }: PetContextBarProps) {
           </Text>
         </SpringPressable>
 
-        {/* Pet Circles */}
-        {activePets.map((pet) => {
-          const isSelected = selectedPetId === pet.id;
-          return (
-            <SpringPressable
-              key={pet.id}
-              onPress={() => selectPet(pet.id)}
-              style={styles.itemCol}
-            >
-              <View
-                style={[
-                  styles.petCircleWrap,
-                  isSelected && styles.petCircleSelected,
-                ]}
-              >
-                <PetAvatar
-                  avatarUri={pet.avatarUri}
-                  presetAvatar={pet.presetAvatar}
-                  accentColor={isSelected ? PawlyColors.primary : PawlyColors.neutral30}
-                  size={56}
-                  ringWidth={isSelected ? 2.5 : 1.5}
-                  lostMode={pet.lostMode}
-                />
-              </View>
-              <Text
-                style={[styles.itemLabel, isSelected && styles.itemLabelActive]}
-                numberOfLines={1}
-              >
-                {pet.name}
-              </Text>
-            </SpringPressable>
-          );
-        })}
-
-        {/* Add More Outlined Circle (matches mockup) */}
-        <SpringPressable
-          onPress={() => router.push('/pets/new')}
-          style={styles.itemCol}
-          accessibilityLabel="Add more pets"
+        {/* Scrollable Pet Circles */}
+        <ScrollView
+          horizontal
+          style={styles.scrollRow}
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.row}
         >
-          <View style={styles.addCircle}>
-            <Plus size={24} color={PawlyColors.inkDark} strokeWidth={1.8} />
-          </View>
-          <Text style={styles.itemLabel}>Add more</Text>
-        </SpringPressable>
-      </ScrollView>
+          {activePets.map((pet) => {
+            const isSelected = selectedPetId === pet.id;
+            return (
+              <SpringPressable
+                key={pet.id}
+                onPress={() => selectPet(pet.id)}
+                style={styles.itemCol}
+              >
+                <View
+                  style={[
+                    styles.petCircleWrap,
+                    isSelected && styles.petCircleSelected,
+                  ]}
+                >
+                  <PetAvatar
+                    avatarUri={pet.avatarUri}
+                    presetAvatar={pet.presetAvatar}
+                    accentColor={isSelected ? PawlyColors.primary : PawlyColors.neutral30}
+                    size={56}
+                    ringWidth={isSelected ? 2.5 : 1.5}
+                    lostMode={pet.lostMode}
+                  />
+                </View>
+                <Text
+                  style={[styles.itemLabel, isSelected && styles.itemLabelActive]}
+                  numberOfLines={1}
+                >
+                  {pet.name}
+                </Text>
+              </SpringPressable>
+            );
+          })}
+
+          {showAdd && (
+            <SpringPressable
+              onPress={() => router.push('/pets/new')}
+              style={styles.itemCol}
+              accessibilityLabel="Add more pets"
+            >
+              <View style={styles.addCircle}>
+                <Plus size={26} color={PawlyColors.primary} strokeWidth={2.5} />
+              </View>
+              <Text style={styles.itemLabel}>Add more</Text>
+            </SpringPressable>
+          )}
+        </ScrollView>
+      </View>
     </View>
   );
 }
@@ -135,8 +144,22 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: PawlyColors.neutral50,
   },
+  pinnedContainer: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    paddingLeft: PawlySpacing.lg,
+  },
+  pinnedAllCol: {
+    alignItems: 'center',
+    gap: 7,
+    minWidth: 58,
+    marginRight: 14,
+  },
+  scrollRow: {
+    flex: 1,
+  },
   row: {
-    paddingHorizontal: PawlySpacing.lg,
+    paddingRight: PawlySpacing.lg,
     gap: 16,
     alignItems: 'flex-start',
   },
@@ -157,7 +180,7 @@ const styles = StyleSheet.create({
     backgroundColor: PawlyColors.primary,
   },
   circleNeutral: {
-    backgroundColor: PawlyColors.neutral20,
+    backgroundColor: PawlyColors.primary200,
   },
   petCircleWrap: {
     width: 56,
@@ -174,8 +197,8 @@ const styles = StyleSheet.create({
     height: 56,
     borderRadius: 28,
     backgroundColor: '#FFFFFF',
-    borderWidth: 1.5,
-    borderColor: PawlyColors.inkDark,
+    borderWidth: 2.5,
+    borderColor: PawlyColors.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },

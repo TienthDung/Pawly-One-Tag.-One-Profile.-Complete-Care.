@@ -1,42 +1,56 @@
 import React, { useState } from 'react';
-import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
+import { PushScreenSlide } from '@/components/FullScreenSlide';
+import { PawlySwitch } from '@/components/PawlySwitch';
 import { SpringPressable } from '@/components/MotionPrimitives';
-import { PawlyColors, PawlyRadius, PawlyShadow, PawlySpacing } from '@/constants/theme';
+import { getPawlyPalette, PawlyColors, PawlyRadius, PawlyShadow, PawlySpacing } from '@/constants/theme';
+import { usePetStore } from '@/store/usePetStore';
 
 export default function SettingsSecurityScreen() {
+  const themeMode = usePetStore((s) => s.settings.themeMode);
+  const palette = getPawlyPalette(themeMode);
   const [biometric, setBiometric] = useState(true);
   const [loggedOutAll, setLoggedOutAll] = useState(false);
 
   return (
-    <View style={styles.screen}>
+    <PushScreenSlide>
+      <View style={[styles.screen, { backgroundColor: palette.background }]}>
       <ScreenHeader title="Security" />
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={[styles.card, PawlyShadow.card]}>
+        <View
+          style={[
+            styles.card,
+            PawlyShadow.card,
+            { backgroundColor: palette.surface, borderColor: palette.border },
+          ]}
+        >
           <View style={styles.row}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.title}>Face ID / App PIN</Text>
-              <Text style={styles.sub}>Require biometric unlock for sensitive settings</Text>
+              <Text style={[styles.title, { color: palette.textPrimary }]}>Face ID / App PIN</Text>
+              <Text style={[styles.sub, { color: palette.textSecondary }]}>
+                Require biometric unlock for sensitive settings
+              </Text>
             </View>
-            <Switch
+            <PawlySwitch
               value={biometric}
               onValueChange={setBiometric}
-              trackColor={{ false: PawlyColors.border, true: PawlyColors.primary }}
-              thumbColor="#FFFFFF"
+              accessibilityLabel="Toggle Face ID or App PIN"
             />
           </View>
         </View>
 
         <SpringPressable
-          style={styles.dangerBtn}
+          style={[styles.dangerBtn, { backgroundColor: palette.lostBg }]}
           onPress={() => setLoggedOutAll(true)}
         >
-          <Text style={styles.dangerText}>
+          <Text style={[styles.dangerText, { color: palette.lostText }]}>
             {loggedOutAll ? 'All Other Devices Logged Out' : 'Log Out All Other Devices'}
           </Text>
         </SpringPressable>
       </ScrollView>
-    </View>
+      </View>
+    </PushScreenSlide>
   );
 }
 

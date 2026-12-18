@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { Lock, ShieldCheck, Stethoscope, Calendar } from 'lucide-react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
+import { PushScreenSlide } from '@/components/FullScreenSlide';
 import { PawlyColors, PawlyRadius, PawlyShadow, PawlySpacing } from '@/constants/theme';
 import { usePetStore } from '@/store/usePetStore';
 
@@ -14,7 +15,8 @@ export default function HealthRecordDetailScreen() {
   const isVet = record?.verification === 'vet-verified';
 
   return (
-    <View style={styles.screen}>
+    <PushScreenSlide>
+      <View style={styles.screen}>
       <ScreenHeader
         title="Medical Record"
         subtitle={pet ? `${pet.name} • ${record?.category}` : undefined}
@@ -77,7 +79,8 @@ export default function HealthRecordDetailScreen() {
           </View>
         ) : null}
       </ScrollView>
-    </View>
+      </View>
+    </PushScreenSlide>
   );
 }
 

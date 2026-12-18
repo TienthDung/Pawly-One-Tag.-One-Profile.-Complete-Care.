@@ -1,35 +1,182 @@
-import React, { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import {
+  Alert,
+  Image,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router, type Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Circle, Ellipse, Path } from 'react-native-svg';
 import {
   AlertTriangle,
+  ArrowRightLeft,
+  Camera,
+  Check,
   ChevronRight,
-  CreditCard,
+  Crown,
+  Info,
+  LifeBuoy,
   LogOut,
-  MessageCircle,
   Plus,
   Settings,
+  ShieldCheck,
+  User,
+  UserPlus,
 } from 'lucide-react-native';
 import { PetAvatar } from '@/components/PetAvatar';
+import { CaregiverSocialSheet } from '@/components/CaregiverSocialSheet';
+import { DirectionalTabScene, FullScreenSlideOverlay } from '@/components/FullScreenSlide';
 import { SpringPressable, StaggerCard } from '@/components/MotionPrimitives';
-import { PawlyColors, PawlyRadius, PawlyShadow, PawlySpacing } from '@/constants/theme';
-import { usePetStore } from '@/store/usePetStore';
+import {
+  getPawlyPalette,
+  PawlyColors,
+  PawlyRadius,
+  PawlyShadow,
+  PawlySpacing,
+} from '@/constants/theme';
+import { AVAILABLE_ACCOUNTS, usePetStore } from '@/store/usePetStore';
+
+type InfoTopic = 'support' | 'privacy' | 'about' | null;
+
+function GoogleGIcon({ size = 14 }: { size?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path
+        d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"
+        fill="#4285F4"
+      />
+      <Path
+        d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+        fill="#34A853"
+      />
+      <Path
+        d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+        fill="#FBBC05"
+      />
+      <Path
+        d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+        fill="#EA4335"
+      />
+    </Svg>
+  );
+}
+
+function SolidPawIcon({
+  size = 16,
+  color = PawlyColors.inkDark,
+}: {
+  size?: number;
+  color?: string;
+}) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Circle cx="6.2" cy="9.2" r="2.1" fill={color} />
+      <Circle cx="10.2" cy="5.8" r="2.2" fill={color} />
+      <Circle cx="15" cy="6.4" r="2.1" fill={color} />
+      <Circle cx="18.4" cy="10.4" r="2" fill={color} />
+      <Path
+        d="M12 10.6c-3.1 0-5.8 2.5-5.8 5.2 0 1.8 1.4 3 3.1 3 1 0 1.8-.4 2.7-.4s1.7.4 2.7.4c1.7 0 3.1-1.2 3.1-3 0-2.7-2.7-5.2-5.8-5.2z"
+        fill={color}
+      />
+    </Svg>
+  );
+}
+
+function CoverPawWatermark({
+  size = 48,
+  rotate = '14deg',
+  style,
+}: {
+  size?: number;
+  rotate?: string;
+  style?: object;
+}) {
+  return (
+    <View style={[{ transform: [{ rotate }] }, style]} pointerEvents="none">
+      <Svg width={size} height={size * 0.88} viewBox="0 0 40 36">
+        <Circle cx="10" cy="11" r="3.8" fill="rgba(255,255,255,0.22)" />
+        <Circle cx="20" cy="7.5" r="4" fill="rgba(255,255,255,0.22)" />
+        <Circle cx="30" cy="11" r="3.8" fill="rgba(255,255,255,0.22)" />
+        <Ellipse cx="20" cy="23" rx="8.8" ry="6.8" fill="rgba(255,255,255,0.22)" />
+      </Svg>
+    </View>
+  );
+}
 
 export default function ProfileTabScreen() {
   const insets = useSafeAreaInsets();
-  const { user, pets, currentPlan, signOutMock } = usePetStore();
+  const {
+    user,
+    pets,
+    familyMembers,
+    currentPlan,
+    settings,
+    updateUser,
+    switchAccount,
+    signOutMock,
+  } = usePetStore();
+  const palette = getPawlyPalette(settings.themeMode);
+
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [familyModalOpen, setFamilyModalOpen] = useState(false);
+  const [selectedCaregiverId, setSelectedCaregiverId] = useState<string | null>(null);
+  const [infoTopic, setInfoTopic] = useState<InfoTopic>(null);
+  const [switchNotice, setSwitchNotice] = useState<string | null>(null);
+
+  const [draftName, setDraftName] = useState(user.displayName);
+  const [draftEmail, setDraftEmail] = useState(user.email);
+  const [draftHousehold, setDraftHousehold] = useState(user.householdName);
+  const [draftBio, setDraftBio] = useState(
+    user.bio ?? 'Caring for Bo, Mit & Soc with daily routines and smart tag protection.'
+  );
+  const [draftPhone, setDraftPhone] = useState(user.emergencyPhone);
+
+  useEffect(() => {
+    if (editModalOpen) {
+      setDraftName(user.displayName);
+      setDraftEmail(user.email);
+      setDraftHousehold(user.householdName);
+      setDraftBio(
+        user.bio ?? 'Caring for Bo, Mit & Soc with daily routines and smart tag protection.'
+      );
+      setDraftPhone(user.emergencyPhone);
+    }
+  }, [editModalOpen, user]);
+
+  useEffect(() => {
+    if (!switchNotice) return;
+    const t = setTimeout(() => setSwitchNotice(null), 2600);
+    return () => clearTimeout(t);
+  }, [switchNotice]);
 
   const activePets = pets.filter((p) => !p.archived);
   const lostPets = activePets.filter((p) => p.lostMode);
+  const selectedCaregiver =
+    familyMembers.find((m) => m.id === selectedCaregiverId) ?? null;
+
+  const initials = user.displayName
+    .split(' ')
+    .map((w) => w[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
 
   const planLabel =
     currentPlan === 'family'
       ? 'Pawly Family'
       : currentPlan === 'plus'
       ? 'Pawly Plus'
-      : 'Free Plan';
+      : 'Free';
 
   const handleConfirmLogout = () => {
     setLogoutModalOpen(false);
@@ -37,402 +184,1563 @@ export default function ProfileTabScreen() {
     router.replace('/(auth)/welcome');
   };
 
+  const handlePickImage = async (target: 'avatarUri' | 'coverUri') => {
+    try {
+      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!perm.granted && Platform.OS !== 'web') {
+        Alert.alert('Photo Permission', 'Please allow photo library access.');
+        return;
+      }
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        aspect: target === 'avatarUri' ? [1, 1] : [16, 10],
+        quality: 0.75,
+      });
+      if (!result.canceled && result.assets[0]?.uri) {
+        updateUser({ [target]: result.assets[0].uri });
+      }
+    } catch {
+      Alert.alert(
+        'Unable to open photos',
+        'Try selecting a photo in another browser or device.'
+      );
+    }
+  };
+
+  const handleSwitchGoogleMail = () => {
+    const fallbackMail =
+      user.email === 'dung@pawly.app' ? 'dung.tran@gmail.com' : 'dung@pawly.app';
+    setDraftEmail(fallbackMail);
+    updateUser({ email: fallbackMail });
+  };
+
+  const handleSelectAccount = (account: (typeof AVAILABLE_ACCOUNTS)[number]) => {
+    switchAccount(account);
+    setSwitchNotice(`Switched to ${account.displayName} (${account.email})`);
+  };
+
+  const blurStep1 =
+    Platform.OS === 'web'
+      ? ({ WebkitBackdropFilter: 'blur(2.5px)', backdropFilter: 'blur(2.5px)' } as object)
+      : undefined;
+  const blurStep2 =
+    Platform.OS === 'web'
+      ? ({ WebkitBackdropFilter: 'blur(6px)', backdropFilter: 'blur(6px)' } as object)
+      : undefined;
+  const blurStep3 =
+    Platform.OS === 'web'
+      ? ({ WebkitBackdropFilter: 'blur(12px)', backdropFilter: 'blur(12px)' } as object)
+      : undefined;
+
+  const fadeColors =
+    palette.mode === 'dark'
+      ? ([
+          'rgba(14,14,17,0)',
+          'rgba(14,14,17,0.12)',
+          'rgba(14,14,17,0.38)',
+          'rgba(14,14,17,0.74)',
+          palette.background,
+          palette.background,
+        ] as const)
+      : ([
+          'rgba(255,255,255,0)',
+          'rgba(255,255,255,0.1)',
+          'rgba(255,255,255,0.36)',
+          'rgba(255,255,255,0.72)',
+          palette.background,
+          palette.background,
+        ] as const);
+
+  const softOrbStyle =
+    Platform.OS === 'web'
+      ? ({ WebkitFilter: 'blur(20px)', filter: 'blur(20px)' } as object)
+      : undefined;
+
+  const coverHeight = 224 + Math.max(insets.top, 14);
+  const pawTopOffset = Math.max(insets.top, 14);
+
+  const infoTitle =
+    infoTopic === 'support'
+      ? 'Support Center'
+      : infoTopic === 'privacy'
+      ? 'Privacy & Terms'
+      : 'About Us';
+
   return (
-    <View style={styles.screen}>
-      <View style={[styles.header, { paddingTop: Math.max(insets.top, 14) + 6 }]}>
-        <View>
-          <Text style={styles.subtitle}>Account & Settings</Text>
-          <Text style={styles.title}>Profile</Text>
-        </View>
-        <SpringPressable
-          style={styles.settingsBtn}
-          onPress={() => router.push('/settings' as Href)}
+    <DirectionalTabScene tabKey="profile">
+      <View style={[styles.screen, { backgroundColor: palette.background }]}>
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={styles.content}
+          contentInsetAdjustmentBehavior="never"
+          automaticallyAdjustContentInsets={false}
+          showsVerticalScrollIndicator={false}
+          bounces={false}
         >
-          <Settings size={19} color={PawlyColors.inkDark} />
-        </SpringPressable>
-      </View>
-
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-      >
-        {/* Owner Summary Card */}
-        <StaggerCard index={0}>
-          <SpringPressable
-            onPress={() => router.push('/settings/account' as Href)}
-            style={[styles.ownerCard, PawlyShadow.floating]}
-          >
-            <View style={styles.ownerAvatar}>
-              <Text style={styles.ownerInitials}>
-                {user.displayName
-                  .split(' ')
-                  .map((w) => w[0])
-                  .join('')
-                  .slice(0, 2)
-                  .toUpperCase()}
-              </Text>
-            </View>
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text style={styles.ownerName}>{user.displayName}</Text>
-              <Text style={styles.ownerSub}>{user.householdName}</Text>
-              <View style={styles.planPill}>
-                <Text style={styles.planText}>{planLabel}</Text>
-              </View>
-            </View>
-            <ChevronRight size={18} color="#ABA299" />
-          </SpringPressable>
-        </StaggerCard>
-
-        {/* My Pets Carousel */}
-        <StaggerCard index={1}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>My Pets ({activePets.length})</Text>
-            <SpringPressable onPress={() => router.push('/pets' as Href)}>
-              <Text style={styles.linkText}>Manage All</Text>
-            </SpringPressable>
-          </View>
-
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.petsCarousel}
-          >
-            {activePets.map((pet) => (
-              <SpringPressable
-                key={pet.id}
-                onPress={() =>
-                  router.push({ pathname: '/pets/[id]', params: { id: pet.id } })
-                }
-                style={[styles.petTile, PawlyShadow.card]}
-              >
-                <View style={styles.petTileStage}>
-                  <PetAvatar
-                    avatarUri={pet.avatarUri}
-                    presetAvatar={pet.presetAvatar}
-                    accentColor={pet.accentColor}
-                    size={56}
-                    ringWidth={2}
-                    lostMode={pet.lostMode}
-                  />
-                </View>
-                <Text style={styles.petTileName}>{pet.name}</Text>
-                <Text style={styles.petTileBreed} numberOfLines={1}>
-                  {pet.breed}
-                </Text>
-              </SpringPressable>
-            ))}
-
-            <SpringPressable
-              onPress={() => router.push('/pets/new')}
-              style={styles.addPetTile}
+          {/* Full-bleed Top Cover Background dissolving gradually beneath avatar */}
+          <StaggerCard index={0}>
+            <Pressable
+              onPress={() => setEditModalOpen(true)}
+              style={[
+                styles.coverBanner,
+                { height: coverHeight, backgroundColor: palette.background },
+              ]}
+              accessibilityLabel="Tap to customize cover photo"
             >
-              <View style={styles.addPetIcon}>
-                <Plus size={20} color={PawlyColors.primary} />
-              </View>
-              <Text style={styles.addPetLabel}>Add Pet</Text>
-            </SpringPressable>
-          </ScrollView>
-        </StaggerCard>
-
-        {/* Unified Monochrome Menu Rows */}
-        <StaggerCard index={2}>
-          <View style={[styles.menuCard, PawlyShadow.card]}>
-            {[
-              {
-                label: 'Chat',
-                sub: 'Family & Vets',
-                icon: MessageCircle,
-                route: '/chat' as const,
-              },
-              {
-                label: 'Billing & Plans',
-                sub: planLabel,
-                icon: CreditCard,
-                route: '/billing/plans' as const,
-              },
-              {
-                label: 'Settings',
-                sub: 'Account, Notifications & Units',
-                icon: Settings,
-                route: '/settings' as const,
-              },
-            ].map((item, idx) => {
-              const Icon = item.icon;
-              return (
-                <SpringPressable
-                  key={item.label}
-                  onPress={() => router.push(item.route as Href)}
-                  style={[styles.menuRow, idx > 0 && styles.menuDivider]}
+              {user.coverUri ? (
+                <Image
+                  source={{ uri: user.coverUri }}
+                  style={styles.coverImage}
+                  resizeMode="cover"
+                />
+              ) : (
+                <LinearGradient
+                  colors={[
+                    '#EB8236',
+                    PawlyColors.primary500,
+                    PawlyColors.primary,
+                    PawlyColors.primary200,
+                    palette.background,
+                    palette.background,
+                  ]}
+                  locations={[0, 0.22, 0.48, 0.74, 0.94, 1]}
+                  start={{ x: 0.2, y: 0 }}
+                  end={{ x: 0.8, y: 1 }}
+                  style={StyleSheet.absoluteFill}
                 >
-                  <View style={styles.menuIcon}>
-                    <Icon size={18} color={PawlyColors.inkDark} strokeWidth={1.9} />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.menuLabel}>{item.label}</Text>
-                    <Text style={styles.menuSub}>{item.sub}</Text>
-                  </View>
-                  <ChevronRight size={18} color={PawlyColors.textMuted} />
+                  <View style={[styles.coverOrbTop, softOrbStyle]} />
+                  <View style={[styles.coverOrbSide, softOrbStyle]} />
+                  <CoverPawWatermark
+                    size={62}
+                    rotate="-16deg"
+                    style={{ position: 'absolute', top: pawTopOffset + 14, left: 26 }}
+                  />
+                  <CoverPawWatermark
+                    size={74}
+                    rotate="18deg"
+                    style={{ position: 'absolute', top: pawTopOffset + 22, right: 32 }}
+                  />
+                </LinearGradient>
+              )}
+
+              <View style={[styles.blurBand1, blurStep1]} pointerEvents="none" />
+              <View style={[styles.blurBand2, blurStep2]} pointerEvents="none" />
+              <View style={[styles.blurBand3, blurStep3]} pointerEvents="none" />
+              <LinearGradient
+                colors={fadeColors}
+                locations={[0, 0.2, 0.44, 0.68, 0.87, 1]}
+                style={styles.coverBottomFade}
+                pointerEvents="none"
+              />
+            </Pressable>
+
+            <View style={styles.heroBodyPad}>
+              {/* Overlapping Avatar + Name/Household + Orange Pawly Membership Button */}
+              <View style={styles.identityRow}>
+                <SpringPressable
+                  onPress={() => handlePickImage('avatarUri')}
+                  style={[
+                    styles.avatarRing,
+                    PawlyShadow.floating,
+                    {
+                      borderColor: palette.background,
+                      backgroundColor: palette.background,
+                    },
+                  ]}
+                  accessibilityLabel="Change owner avatar"
+                >
+                  {user.avatarUri ? (
+                    <Image
+                      source={{ uri: user.avatarUri }}
+                      style={styles.avatarImage}
+                      resizeMode="cover"
+                    />
+                  ) : (
+                    <LinearGradient
+                      colors={[PawlyColors.primary300, PawlyColors.primary500]}
+                      style={styles.avatarFallback}
+                    >
+                      <Text style={styles.avatarInitials}>{initials}</Text>
+                    </LinearGradient>
+                  )}
                 </SpringPressable>
-              );
-            })}
+
+                <View style={styles.identityTextWrap}>
+                  <Text
+                    style={[styles.displayName, { color: palette.textPrimary }]}
+                    numberOfLines={1}
+                  >
+                    {user.displayName}
+                  </Text>
+                  <Text
+                    style={[styles.householdText, { color: palette.textSecondary }]}
+                    numberOfLines={1}
+                  >
+                    {user.householdName}
+                  </Text>
+                  <SpringPressable
+                    onPress={() => router.push('/billing/plans' as Href)}
+                    style={[styles.membershipBadgeBtn, PawlyShadow.card]}
+                    accessibilityLabel="Open Pawly Membership"
+                  >
+                    <Crown size={13} color="#FFFFFF" strokeWidth={2.2} />
+                    <Text style={styles.membershipBadgeText}>Pawly Membership</Text>
+                  </SpringPressable>
+                </View>
+              </View>
+
+              {/* Concise Bio */}
+              {Boolean(user.bio) && (
+                <Text
+                  style={[styles.bioText, { color: palette.textSecondary }]}
+                  numberOfLines={2}
+                >
+                  {user.bio}
+                </Text>
+              )}
+
+              {/* Minimal Counts Row */}
+              <View style={styles.statsRow}>
+                <SpringPressable
+                  onPress={() => setFamilyModalOpen(true)}
+                  style={styles.statItem}
+                  accessibilityLabel={`${familyMembers.length} family members`}
+                >
+                  <User size={16} color={palette.textPrimary} strokeWidth={2.1} />
+                  <Text style={[styles.statNumber, { color: palette.textPrimary }]}>
+                    {familyMembers.length}
+                  </Text>
+                </SpringPressable>
+
+                <SpringPressable
+                  onPress={() => router.push('/pets' as Href)}
+                  style={styles.statItem}
+                  accessibilityLabel={`${activePets.length} active pets`}
+                >
+                  <SolidPawIcon size={16} color={palette.textPrimary} />
+                  <Text style={[styles.statNumber, { color: palette.textPrimary }]}>
+                    {activePets.length}
+                  </Text>
+                </SpringPressable>
+              </View>
+
+              {/* Edit Profile Pill + Circular Settings Button */}
+              <View style={styles.actionsRow}>
+                <SpringPressable
+                  onPress={() => setEditModalOpen(true)}
+                  style={[styles.editProfileBtn, PawlyShadow.floating]}
+                >
+                  <Text style={styles.editProfileText}>Edit Profile</Text>
+                </SpringPressable>
+
+                <SpringPressable
+                  onPress={() => router.push('/settings' as Href)}
+                  style={[
+                    styles.gearBtn,
+                    PawlyShadow.card,
+                    { backgroundColor: palette.surface, borderColor: palette.border },
+                  ]}
+                  accessibilityLabel="Open Settings"
+                >
+                  <Settings size={21} color={PawlyColors.primary} strokeWidth={2} />
+                </SpringPressable>
+              </View>
+            </View>
+          </StaggerCard>
+
+          {/* Padded Body Below Hero */}
+          <View style={styles.lowerBodyPad}>
+            {/* My Pets Strip */}
+            <StaggerCard index={1}>
+              <View style={styles.sectionBlock}>
+                <View style={styles.sectionHeader}>
+                  <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>
+                    My Pets
+                  </Text>
+                  <SpringPressable onPress={() => router.push('/pets' as Href)}>
+                    <Text style={styles.linkText}>Manage</Text>
+                  </SpringPressable>
+                </View>
+
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.petsCarousel}
+                >
+                  {activePets.map((pet) => (
+                    <SpringPressable
+                      key={pet.id}
+                      onPress={() =>
+                        router.push({ pathname: '/pets/[id]', params: { id: pet.id } })
+                      }
+                      style={[
+                        styles.petTile,
+                        PawlyShadow.card,
+                        { backgroundColor: palette.surface, borderColor: palette.border },
+                      ]}
+                    >
+                      <PetAvatar
+                        avatarUri={pet.avatarUri}
+                        presetAvatar={pet.presetAvatar}
+                        accentColor={pet.accentColor}
+                        size={50}
+                        ringWidth={2}
+                        lostMode={pet.lostMode}
+                      />
+                      <Text
+                        style={[styles.petName, { color: palette.textPrimary }]}
+                        numberOfLines={1}
+                      >
+                        {pet.name}
+                      </Text>
+                      <Text
+                        style={[styles.petMeta, { color: palette.textSecondary }]}
+                        numberOfLines={1}
+                      >
+                        {pet.lostMode ? 'Lost Mode' : pet.breed}
+                      </Text>
+                    </SpringPressable>
+                  ))}
+
+                  <SpringPressable
+                    onPress={() => router.push('/pets/new')}
+                    style={[
+                      styles.addPetTile,
+                      PawlyShadow.card,
+                      {
+                        backgroundColor: palette.surfaceMuted,
+                        borderColor: palette.border,
+                      },
+                    ]}
+                  >
+                    <Plus size={20} color={PawlyColors.primary} strokeWidth={2.2} />
+                    <Text style={styles.addPetLabel}>Add Pet</Text>
+                  </SpringPressable>
+                </ScrollView>
+              </View>
+            </StaggerCard>
+
+            {/* Family Caregivers Social Strip */}
+            <StaggerCard index={2}>
+              <View style={styles.sectionBlock}>
+                <View style={styles.sectionHeader}>
+                  <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>
+                    Caregivers
+                  </Text>
+                  <SpringPressable onPress={() => setFamilyModalOpen(true)}>
+                    <Text style={styles.linkText}>See all</Text>
+                  </SpringPressable>
+                </View>
+
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.petsCarousel}
+                >
+                  {familyMembers.map((member) => (
+                    <SpringPressable
+                      key={member.id}
+                      onPress={() => setSelectedCaregiverId(member.id)}
+                      style={[
+                        styles.caregiverTile,
+                        PawlyShadow.card,
+                        { backgroundColor: palette.surface, borderColor: palette.border },
+                      ]}
+                    >
+                      <View
+                        style={[
+                          styles.caregiverAvatar,
+                          { backgroundColor: member.color },
+                        ]}
+                      >
+                        <Text style={styles.caregiverInitials}>
+                          {member.avatarInitials}
+                        </Text>
+                      </View>
+                      <Text
+                        style={[styles.petName, { color: palette.textPrimary }]}
+                        numberOfLines={1}
+                      >
+                        {member.name}
+                      </Text>
+                      <Text
+                        style={[styles.petMeta, { color: palette.textSecondary }]}
+                        numberOfLines={1}
+                      >
+                        {member.role}
+                      </Text>
+                    </SpringPressable>
+                  ))}
+                </ScrollView>
+              </View>
+            </StaggerCard>
+
+            {/* Membership Plan + Support Center + Privacy & Terms + About Us */}
+            <StaggerCard index={3}>
+              <View
+                style={[
+                  styles.quickCard,
+                  PawlyShadow.card,
+                  { backgroundColor: palette.surface, borderColor: palette.border },
+                ]}
+              >
+                <SpringPressable
+                  onPress={() => router.push('/billing/plans' as Href)}
+                  style={styles.quickRow}
+                >
+                  <Crown size={18} color={PawlyColors.primaryPressed} strokeWidth={1.9} />
+                  <Text style={[styles.quickLabel, { color: palette.textPrimary }]}>
+                    Membership Plan
+                  </Text>
+                  <View style={[styles.planPill, { backgroundColor: palette.primary50 }]}>
+                    <Text style={styles.planPillText}>{planLabel}</Text>
+                  </View>
+                  <ChevronRight size={18} color={palette.textMuted} />
+                </SpringPressable>
+
+                <SpringPressable
+                  onPress={() => setInfoTopic('support')}
+                  style={[
+                    styles.quickRow,
+                    styles.quickDivider,
+                    { borderTopColor: palette.border },
+                  ]}
+                >
+                  <LifeBuoy size={18} color={palette.textPrimary} strokeWidth={1.9} />
+                  <Text style={[styles.quickLabel, { color: palette.textPrimary }]}>
+                    Support Center
+                  </Text>
+                  <ChevronRight size={18} color={palette.textMuted} />
+                </SpringPressable>
+
+                <SpringPressable
+                  onPress={() => setInfoTopic('privacy')}
+                  style={[
+                    styles.quickRow,
+                    styles.quickDivider,
+                    { borderTopColor: palette.border },
+                  ]}
+                >
+                  <ShieldCheck size={18} color={palette.textPrimary} strokeWidth={1.9} />
+                  <Text style={[styles.quickLabel, { color: palette.textPrimary }]}>
+                    Privacy & Terms
+                  </Text>
+                  <ChevronRight size={18} color={palette.textMuted} />
+                </SpringPressable>
+
+                <SpringPressable
+                  onPress={() => setInfoTopic('about')}
+                  style={[
+                    styles.quickRow,
+                    styles.quickDivider,
+                    { borderTopColor: palette.border },
+                  ]}
+                >
+                  <Info size={18} color={palette.textPrimary} strokeWidth={1.9} />
+                  <Text style={[styles.quickLabel, { color: palette.textPrimary }]}>
+                    About Us
+                  </Text>
+                  <ChevronRight size={18} color={palette.textMuted} />
+                </SpringPressable>
+              </View>
+            </StaggerCard>
+
+            {/* Solid Red Log Out Button (white text) */}
+            <StaggerCard index={4}>
+              <SpringPressable
+                onPress={() => setLogoutModalOpen(true)}
+                style={[styles.logoutBtn, PawlyShadow.card]}
+              >
+                <LogOut size={17} color="#FFFFFF" strokeWidth={2.2} />
+                <Text style={styles.logoutText}>Log Out</Text>
+              </SpringPressable>
+            </StaggerCard>
+
+            {/* Switch Account & Available Accounts */}
+            <StaggerCard index={5}>
+              <View style={styles.sectionBlock}>
+                <View style={styles.sectionHeader}>
+                  <View style={styles.switchTitleRow}>
+                    <ArrowRightLeft size={15} color={palette.textPrimary} strokeWidth={2} />
+                    <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>
+                      Switch Account
+                    </Text>
+                  </View>
+                  <SpringPressable onPress={() => router.push('/(auth)/sign-in' as Href)}>
+                    <Text style={styles.linkText}>Use another</Text>
+                  </SpringPressable>
+                </View>
+
+                {switchNotice && (
+                  <View
+                    style={[
+                      styles.switchBanner,
+                      { backgroundColor: palette.primary50 },
+                    ]}
+                  >
+                    <Text style={styles.switchBannerText}>{switchNotice}</Text>
+                  </View>
+                )}
+
+                <View
+                  style={[
+                    styles.quickCard,
+                    PawlyShadow.card,
+                    { backgroundColor: palette.surface, borderColor: palette.border },
+                  ]}
+                >
+                  {AVAILABLE_ACCOUNTS.map((acc, index) => {
+                    const isCurrent =
+                      user.email.toLowerCase() === acc.email.toLowerCase();
+                    return (
+                      <SpringPressable
+                        key={acc.id}
+                        onPress={() => handleSelectAccount(acc)}
+                        style={[
+                          styles.accountRow,
+                          index > 0 && [
+                            styles.quickDivider,
+                            { borderTopColor: palette.border },
+                          ],
+                        ]}
+                      >
+                        <View
+                          style={[
+                            styles.accountAvatar,
+                            { backgroundColor: acc.color },
+                          ]}
+                        >
+                          <Text style={styles.accountInitials}>
+                            {acc.avatarInitials}
+                          </Text>
+                        </View>
+                        <View style={{ flex: 1, gap: 2 }}>
+                          <View style={styles.accountNameRow}>
+                            <Text
+                              style={[styles.accountName, { color: palette.textPrimary }]}
+                              numberOfLines={1}
+                            >
+                              {acc.displayName}
+                            </Text>
+                            <View
+                              style={[
+                                styles.roleTag,
+                                { backgroundColor: palette.surfaceMuted },
+                              ]}
+                            >
+                              <Text
+                                style={[
+                                  styles.roleTagText,
+                                  { color: palette.textSecondary },
+                                ]}
+                              >
+                                {acc.role}
+                              </Text>
+                            </View>
+                          </View>
+                          <View style={styles.accountMailLine}>
+                            <GoogleGIcon size={11} />
+                            <Text
+                              style={[styles.accountMail, { color: palette.textSecondary }]}
+                              numberOfLines={1}
+                            >
+                              {acc.email}
+                            </Text>
+                          </View>
+                        </View>
+
+                        {isCurrent ? (
+                          <View style={styles.activeCheckCircle}>
+                            <Check size={13} color="#FFFFFF" strokeWidth={3} />
+                          </View>
+                        ) : (
+                          <Text style={styles.switchActionText}>Switch</Text>
+                        )}
+                      </SpringPressable>
+                    );
+                  })}
+                </View>
+              </View>
+            </StaggerCard>
+
+            {/* App Version */}
+            <Text style={[styles.versionFooter, { color: palette.textMuted }]}>
+              Pawly - v1.0.1
+            </Text>
           </View>
-        </StaggerCard>
+        </ScrollView>
 
-        {/* Safe Log Out Button */}
-        <StaggerCard index={3}>
-          <SpringPressable
-            onPress={() => setLogoutModalOpen(true)}
-            style={styles.logoutBtn}
-          >
-            <LogOut size={17} color={PawlyColors.lostText} />
-            <Text style={styles.logoutText}>Log Out</Text>
-          </SpringPressable>
-        </StaggerCard>
-      </ScrollView>
-
-      {/* Lost Mode-Aware Logout Modal */}
-      <Modal
-        visible={logoutModalOpen}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setLogoutModalOpen(false)}
-      >
-        <Pressable
-          style={styles.modalBackdrop}
-          onPress={() => setLogoutModalOpen(false)}
+        {/* Full-Screen Edit Profile Sheet */}
+        <FullScreenSlideOverlay
+          visible={editModalOpen}
+          direction="right-to-left"
+          title="Edit Profile"
+          onClose={() => setEditModalOpen(false)}
         >
-          <Pressable style={[styles.modalCard, PawlyShadow.card]} onPress={() => {}}>
+          {({ close }) => (
+            <ScrollView
+              style={{ flex: 1 }}
+              contentContainerStyle={styles.fullSheetContent}
+              showsVerticalScrollIndicator={false}
+            >
+              <View style={styles.mediaRow}>
+                <SpringPressable
+                  onPress={() => handlePickImage('avatarUri')}
+                  style={[styles.mediaBtn, { backgroundColor: palette.surfaceMuted }]}
+                >
+                  <Camera size={16} color={PawlyColors.primary} />
+                  <Text style={[styles.mediaBtnText, { color: palette.textPrimary }]}>
+                    Change Avatar
+                  </Text>
+                </SpringPressable>
+                <SpringPressable
+                  onPress={() => handlePickImage('coverUri')}
+                  style={[styles.mediaBtn, { backgroundColor: palette.surfaceMuted }]}
+                >
+                  <Camera size={16} color={PawlyColors.primary} />
+                  <Text style={[styles.mediaBtnText, { color: palette.textPrimary }]}>
+                    Change Cover
+                  </Text>
+                </SpringPressable>
+              </View>
+
+              {(user.avatarUri || user.coverUri) && (
+                <SpringPressable
+                  onPress={() => updateUser({ avatarUri: undefined, coverUri: undefined })}
+                  style={styles.resetMediaBtn}
+                >
+                  <Text style={styles.resetMediaText}>Reset custom photos to Pawly default</Text>
+                </SpringPressable>
+              )}
+
+              <View style={styles.field}>
+                <Text style={[styles.fieldLabel, { color: palette.textSecondary }]}>
+                  Display Name
+                </Text>
+                <TextInput
+                  value={draftName}
+                  onChangeText={setDraftName}
+                  placeholder="Your name"
+                  placeholderTextColor={palette.textMuted}
+                  style={[
+                    styles.input,
+                    {
+                      backgroundColor: palette.surfaceMuted,
+                      borderColor: palette.border,
+                      color: palette.textPrimary,
+                    },
+                  ]}
+                />
+              </View>
+
+              <View style={styles.field}>
+                <View style={styles.googleFieldHeader}>
+                  <View style={styles.googleLabelWrap}>
+                    <GoogleGIcon size={13} />
+                    <Text style={[styles.fieldLabel, { color: palette.textSecondary }]}>
+                      Google Mail (Sign-In)
+                    </Text>
+                  </View>
+                  <SpringPressable onPress={handleSwitchGoogleMail}>
+                    <Text style={styles.switchGoogleLink}>Switch account</Text>
+                  </SpringPressable>
+                </View>
+                <TextInput
+                  value={draftEmail}
+                  onChangeText={setDraftEmail}
+                  placeholder="you@gmail.com"
+                  placeholderTextColor={palette.textMuted}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  style={[
+                    styles.input,
+                    {
+                      backgroundColor: palette.surfaceMuted,
+                      borderColor: palette.border,
+                      color: palette.textPrimary,
+                    },
+                  ]}
+                />
+              </View>
+
+              <View style={styles.field}>
+                <Text style={[styles.fieldLabel, { color: palette.textSecondary }]}>
+                  Family / Household
+                </Text>
+                <TextInput
+                  value={draftHousehold}
+                  onChangeText={setDraftHousehold}
+                  placeholder="e.g. Tran Pet Family"
+                  placeholderTextColor={palette.textMuted}
+                  style={[
+                    styles.input,
+                    {
+                      backgroundColor: palette.surfaceMuted,
+                      borderColor: palette.border,
+                      color: palette.textPrimary,
+                    },
+                  ]}
+                />
+              </View>
+
+              <View style={styles.field}>
+                <Text style={[styles.fieldLabel, { color: palette.textSecondary }]}>
+                  Short Bio
+                </Text>
+                <TextInput
+                  value={draftBio}
+                  onChangeText={setDraftBio}
+                  placeholder="Tell caregivers about your pets..."
+                  placeholderTextColor={palette.textMuted}
+                  multiline
+                  maxLength={120}
+                  style={[
+                    styles.input,
+                    styles.bioInput,
+                    {
+                      backgroundColor: palette.surfaceMuted,
+                      borderColor: palette.border,
+                      color: palette.textPrimary,
+                    },
+                  ]}
+                />
+              </View>
+
+              <View style={styles.field}>
+                <Text style={[styles.fieldLabel, { color: palette.textSecondary }]}>
+                  Emergency Phone
+                </Text>
+                <TextInput
+                  value={draftPhone}
+                  onChangeText={setDraftPhone}
+                  placeholder="+84 ..."
+                  placeholderTextColor={palette.textMuted}
+                  keyboardType="phone-pad"
+                  style={[
+                    styles.input,
+                    {
+                      backgroundColor: palette.surfaceMuted,
+                      borderColor: palette.border,
+                      color: palette.textPrimary,
+                    },
+                  ]}
+                />
+              </View>
+
+              <SpringPressable
+                onPress={() => {
+                  updateUser({
+                    displayName: draftName.trim() || user.displayName,
+                    email: draftEmail.trim() || user.email,
+                    householdName: draftHousehold.trim() || user.householdName,
+                    bio: draftBio.trim(),
+                    emergencyPhone: draftPhone.trim() || user.emergencyPhone,
+                  });
+                  close();
+                }}
+                style={[styles.saveBtn, PawlyShadow.floating]}
+              >
+                <Text style={styles.saveBtnText}>Save Changes</Text>
+              </SpringPressable>
+            </ScrollView>
+          )}
+        </FullScreenSlideOverlay>
+
+        {/* Full-Screen Family Caregivers List -> Tap member to view Social Profile */}
+        <FullScreenSlideOverlay
+          visible={familyModalOpen}
+          direction="right-to-left"
+          title={`Family Caregivers (${familyMembers.length})`}
+          subtitle="Tap any caregiver to view social profile"
+          onClose={() => setFamilyModalOpen(false)}
+        >
+          {({ close }) => (
+            <ScrollView
+              style={{ flex: 1 }}
+              contentContainerStyle={styles.fullSheetContent}
+              showsVerticalScrollIndicator={false}
+            >
+              <View style={{ gap: 10 }}>
+                {familyMembers.map((member) => (
+                  <SpringPressable
+                    key={member.id}
+                    onPress={() => {
+                      close();
+                      setTimeout(() => setSelectedCaregiverId(member.id), 280);
+                    }}
+                    style={[styles.memberRow, { borderBottomColor: palette.border }]}
+                  >
+                    <View style={[styles.memberBadge, { backgroundColor: member.color }]}>
+                      <Text style={styles.memberInitials}>{member.avatarInitials}</Text>
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.memberName, { color: palette.textPrimary }]}>
+                        {member.name}
+                      </Text>
+                      <Text style={[styles.memberSub, { color: palette.textSecondary }]}>
+                        {member.role} •{' '}
+                        {member.petScope === 'all'
+                          ? 'All pets'
+                          : `${member.petScope.length} pets`}
+                      </Text>
+                    </View>
+                    <ChevronRight size={17} color={palette.textMuted} />
+                  </SpringPressable>
+                ))}
+              </View>
+
+              <SpringPressable
+                onPress={() => {
+                  close();
+                  router.push('/care/invite-family' as Href);
+                }}
+                style={[styles.saveBtn, PawlyShadow.floating, { marginTop: 12 }]}
+              >
+                <UserPlus size={17} color="#FFFFFF" />
+                <Text style={styles.saveBtnText}>Invite Caregiver</Text>
+              </SpringPressable>
+            </ScrollView>
+          )}
+        </FullScreenSlideOverlay>
+
+        {/* Social Media Style Caregiver Profile Overlay */}
+        <CaregiverSocialSheet
+          member={selectedCaregiver}
+          onClose={() => setSelectedCaregiverId(null)}
+        />
+
+        {/* Support Center / Privacy & Terms / About Us Overlay */}
+        <FullScreenSlideOverlay
+          visible={Boolean(infoTopic)}
+          direction="right-to-left"
+          title={infoTitle}
+          onClose={() => setInfoTopic(null)}
+        >
+          {({ close }) => (
+            <ScrollView
+              style={{ flex: 1 }}
+              contentContainerStyle={styles.fullSheetContent}
+              showsVerticalScrollIndicator={false}
+            >
+              {infoTopic === 'support' && (
+                <View style={{ gap: 12 }}>
+                  <View
+                    style={[
+                      styles.infoCard,
+                      PawlyShadow.card,
+                      { backgroundColor: palette.surface, borderColor: palette.border },
+                    ]}
+                  >
+                    <Text style={[styles.infoCardTitle, { color: palette.textPrimary }]}>
+                      Smart Tag & Emergency Help
+                    </Text>
+                    <Text style={[styles.infoCardBody, { color: palette.textSecondary }]}>
+                      Need help pairing a QR/NFC Smart Tag, updating vaccine records, or activating Lost Mode alerts? Our Care Team responds 24/7.
+                    </Text>
+                    <SpringPressable
+                      onPress={() => {
+                        close();
+                        setTimeout(() => router.push('/chat/room-support' as Href), 260);
+                      }}
+                      style={[styles.saveBtn, PawlyShadow.card]}
+                    >
+                      <Text style={styles.saveBtnText}>Chat with Pawly Support</Text>
+                    </SpringPressable>
+                  </View>
+
+                  <View
+                    style={[
+                      styles.infoCard,
+                      PawlyShadow.card,
+                      { backgroundColor: palette.surface, borderColor: palette.border },
+                    ]}
+                  >
+                    <Text style={[styles.infoCardTitle, { color: palette.textPrimary }]}>
+                      Quick Troubleshooting
+                    </Text>
+                    <Text style={[styles.infoCardBody, { color: palette.textSecondary }]}>
+                      • Hold smartphone near the top edge of the tag for NFC scan.{'\n'}
+                      • Use Safety → Pet Map to locate pets and ring collar tags.{'\n'}
+                      • Owner security PIN protects Lost Mode changes.
+                    </Text>
+                  </View>
+                </View>
+              )}
+
+              {infoTopic === 'privacy' && (
+                <View style={{ gap: 12 }}>
+                  <View
+                    style={[
+                      styles.infoCard,
+                      PawlyShadow.card,
+                      { backgroundColor: palette.surface, borderColor: palette.border },
+                    ]}
+                  >
+                    <Text style={[styles.infoCardTitle, { color: palette.textPrimary }]}>
+                      Privacy & Safety Promise
+                    </Text>
+                    <Text style={[styles.infoCardBody, { color: palette.textSecondary }]}>
+                      In Safe Mode, personal owner phone numbers and home coordinates stay hidden during casual tag scans. Pawly never locks Lost Mode or deletes medical records if a plan expires.
+                    </Text>
+                    <SpringPressable
+                      onPress={() => {
+                        close();
+                        setTimeout(() => router.push('/settings/privacy' as Href), 260);
+                      }}
+                      style={[styles.saveBtn, PawlyShadow.card]}
+                    >
+                      <Text style={styles.saveBtnText}>Manage Privacy & Data</Text>
+                    </SpringPressable>
+                  </View>
+                </View>
+              )}
+
+              {infoTopic === 'about' && (
+                <View style={{ gap: 12 }}>
+                  <View
+                    style={[
+                      styles.infoCard,
+                      PawlyShadow.card,
+                      { backgroundColor: palette.surface, borderColor: palette.border },
+                    ]}
+                  >
+                    <Text style={[styles.infoCardTitle, { color: palette.textPrimary }]}>
+                      Pawly Pet Care Platform
+                    </Text>
+                    <Text style={[styles.infoCardBody, { color: palette.textSecondary }]}>
+                      Pawly connects multi-pet daily routines, vet-verified health timelines, family caregivers, and QR/NFC Smart Tag safety in one calm companion app.
+                    </Text>
+                    <View
+                      style={[
+                        styles.versionPillBox,
+                        { backgroundColor: palette.primary50 },
+                      ]}
+                    >
+                      <Text style={styles.versionPillText}>Pawly - v1.0.1</Text>
+                    </View>
+                  </View>
+                </View>
+              )}
+            </ScrollView>
+          )}
+        </FullScreenSlideOverlay>
+
+        {/* Lost Mode-Aware Logout Modal */}
+        <Modal
+          visible={logoutModalOpen}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setLogoutModalOpen(false)}
+        >
+          <View style={styles.modalBackdrop}>
+            <Pressable
+              style={StyleSheet.absoluteFill}
+              onPress={() => setLogoutModalOpen(false)}
+            />
             <View
               style={[
-                styles.modalIcon,
-                {
-                  backgroundColor:
-                    lostPets.length > 0 ? PawlyColors.lostBg : PawlyColors.surfaceWarm,
-                },
+                styles.modalCard,
+                PawlyShadow.card,
+                { backgroundColor: palette.surface },
               ]}
             >
-              {lostPets.length > 0 ? (
-                <AlertTriangle size={24} color={PawlyColors.lostText} />
-              ) : (
-                <LogOut size={22} color={PawlyColors.primary} />
-              )}
+              <View style={styles.modalIcon}>
+                {lostPets.length > 0 ? (
+                  <AlertTriangle size={26} color={palette.lostText} />
+                ) : (
+                  <LogOut size={24} color={PawlyColors.lostBorder} />
+                )}
+              </View>
+
+              <Text style={[styles.modalTitle, { color: palette.textPrimary }]}>
+                {lostPets.length > 0 ? 'Lost Mode Is Still Active' : 'Log out of Pawly?'}
+              </Text>
+
+              <Text style={[styles.modalBody, { color: palette.textSecondary }]}>
+                {lostPets.length > 0
+                  ? `${lostPets.map((p) => p.name).join(', ')} currently has Lost Mode enabled. If you log out on this device, you won't receive live push scan alerts.`
+                  : 'Your pets, Smart Tags, and medical records stay safely synced.'}
+              </Text>
+
+              <View style={styles.modalActions}>
+                <SpringPressable
+                  style={[styles.modalCancel, { backgroundColor: palette.surfaceMuted }]}
+                  onPress={() => setLogoutModalOpen(false)}
+                >
+                  <Text style={[styles.modalCancelText, { color: palette.textPrimary }]}>
+                    Stay Signed In
+                  </Text>
+                </SpringPressable>
+                <SpringPressable style={styles.modalConfirm} onPress={handleConfirmLogout}>
+                  <Text style={styles.modalConfirmText}>Log Out</Text>
+                </SpringPressable>
+              </View>
             </View>
-
-            <Text style={styles.modalTitle}>
-              {lostPets.length > 0 ? 'Lost Mode Is Still Active!' : 'Log out of Pawly?'}
-            </Text>
-
-            <Text style={styles.modalBody}>
-              {lostPets.length > 0
-                ? `${lostPets.map((p) => p.name).join(', ')} currently has Lost Mode enabled. If you log out on this device, you won't receive live push scan alerts until you sign back in.`
-                : 'Your pets, Smart Tags, and Vet-verified medical records stay safely synced.'}
-            </Text>
-
-            <View style={styles.modalActions}>
-              <SpringPressable
-                style={styles.modalCancel}
-                onPress={() => setLogoutModalOpen(false)}
-              >
-                <Text style={styles.modalCancelText}>Stay Signed In</Text>
-              </SpringPressable>
-              <SpringPressable
-                style={styles.modalConfirm}
-                onPress={handleConfirmLogout}
-              >
-                <Text style={styles.modalConfirmText}>Log Out</Text>
-              </SpringPressable>
-            </View>
-          </Pressable>
-        </Pressable>
-      </Modal>
-    </View>
+          </View>
+        </Modal>
+      </View>
+    </DirectionalTabScene>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: PawlyColors.background },
-  header: {
+  screen: { flex: 1 },
+  scroll: { flex: 1 },
+  content: {
+    paddingBottom: 118,
+    gap: 20,
+  },
+  coverBanner: {
+    width: '100%',
+    position: 'relative',
+    overflow: 'hidden',
+  },
+  coverImage: {
+    width: '100%',
+    height: '100%',
+  },
+  coverOrbTop: {
+    position: 'absolute',
+    width: 220,
+    height: 220,
+    borderRadius: 110,
+    backgroundColor: 'rgba(255, 255, 255, 0.18)',
+    top: -40,
+    right: -45,
+  },
+  coverOrbSide: {
+    position: 'absolute',
+    width: 150,
+    height: 150,
+    borderRadius: 75,
+    backgroundColor: 'rgba(253, 233, 218, 0.26)',
+    bottom: 44,
+    left: -35,
+  },
+  blurBand1: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 18,
+    height: 135,
+  },
+  blurBand2: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 18,
+    height: 95,
+  },
+  blurBand3: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 18,
+    height: 58,
+  },
+  coverBottomFade: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: -2,
+    height: 168,
+  },
+  heroBodyPad: {
     paddingHorizontal: PawlySpacing.lg,
-    paddingBottom: 8,
+  },
+  lowerBodyPad: {
+    paddingHorizontal: PawlySpacing.lg,
+    gap: 20,
+  },
+  identityRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    alignItems: 'flex-end',
+    paddingHorizontal: 2,
+    marginTop: -64,
+    gap: 14,
   },
-  subtitle: { fontSize: 12, fontWeight: '500', color: PawlyColors.textSecondary },
-  title: {
-    fontSize: 21,
-    fontWeight: '700',
-    letterSpacing: -0.4,
-    color: PawlyColors.textPrimary,
+  avatarRing: {
+    width: 92,
+    height: 92,
+    borderRadius: 46,
+    borderWidth: 4,
+    overflow: 'hidden',
   },
-  settingsBtn: {
-    width: 36,
-    height: 36,
+  avatarImage: {
+    width: '100%',
+    height: '100%',
+  },
+  avatarFallback: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  scroll: { flex: 1 },
-  content: { padding: PawlySpacing.lg, gap: PawlySpacing.lg, paddingBottom: 120 },
-  ownerCard: {
+  avatarInitials: {
+    fontSize: 28,
+    fontWeight: '700',
+    color: '#FFFFFF',
+    letterSpacing: -0.4,
+  },
+  identityTextWrap: {
+    flex: 1,
+    paddingBottom: 2,
+    gap: 3,
+  },
+  displayName: {
+    fontSize: 22,
+    fontWeight: '700',
+    letterSpacing: -0.4,
+  },
+  householdText: {
+    fontSize: 13.5,
+    fontWeight: '500',
+  },
+  membershipBadgeBtn: {
+    alignSelf: 'flex-start',
+    marginTop: 4,
+    backgroundColor: PawlyColors.primary,
+    borderRadius: PawlyRadius.pill,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
-    backgroundColor: PawlyColors.inkDark,
-    borderRadius: PawlyRadius.cardLg,
-    padding: PawlySpacing.lg,
+    gap: 6,
   },
-  ownerAvatar: {
-    width: 54,
-    height: 54,
-    borderRadius: 27,
+  membershipBadgeText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
+  bioText: {
+    marginTop: 12,
+    paddingHorizontal: 6,
+    fontSize: 13.5,
+    lineHeight: 19.5,
+  },
+  statsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 24,
+    marginTop: 12,
+    paddingHorizontal: 6,
+  },
+  statItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 2,
+  },
+  statNumber: {
+    fontSize: 14.5,
+    fontWeight: '700',
+  },
+  actionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginTop: 16,
+    paddingHorizontal: 2,
+  },
+  editProfileBtn: {
+    flex: 1,
+    height: 48,
+    borderRadius: 24,
     backgroundColor: PawlyColors.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  ownerInitials: { fontSize: 18, fontWeight: '700', color: '#FFFFFF' },
-  ownerName: { fontSize: 17, fontWeight: '700', color: '#FFFFFF' },
-  ownerSub: { fontSize: 12.5, color: '#C7BFB7' },
-  planPill: {
-    alignSelf: 'flex-start',
-    marginTop: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-    borderRadius: PawlyRadius.pill,
-    backgroundColor: 'rgba(224, 122, 56, 0.2)',
+  editProfileText: {
+    fontSize: 15.5,
+    fontWeight: '600',
+    color: '#FFFFFF',
   },
-  planText: { fontSize: 11, fontWeight: '700', color: '#FFB87A' },
+  gearBtn: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sectionBlock: {
+    gap: 10,
+  },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 10,
+    paddingHorizontal: 4,
   },
   sectionTitle: {
-    fontSize: 16.5,
+    fontSize: 16,
     fontWeight: '700',
     letterSpacing: -0.3,
-    color: PawlyColors.textPrimary,
   },
-  linkText: { fontSize: 13, fontWeight: '700', color: PawlyColors.primary },
-  petsCarousel: { gap: 10 },
+  linkText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: PawlyColors.primaryPressed,
+  },
+  petsCarousel: {
+    gap: 10,
+    paddingVertical: 4,
+    paddingHorizontal: 2,
+  },
   petTile: {
-    width: 118,
+    width: 104,
     alignItems: 'center',
     gap: 6,
-    padding: 10,
-    borderRadius: PawlyRadius.card,
-    backgroundColor: PawlyColors.surface,
+    paddingVertical: 12,
+    paddingHorizontal: 8,
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: PawlyColors.border,
   },
-  petTileStage: {
-    width: '100%',
-    height: 74,
-    borderRadius: 14,
-    backgroundColor: PawlyColors.surfaceWarm,
+  caregiverTile: {
+    width: 112,
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 12,
+    paddingHorizontal: 8,
+    borderRadius: 20,
+    borderWidth: 1,
+  },
+  caregiverAvatar: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  petTileName: { fontSize: 14, fontWeight: '700', color: PawlyColors.textPrimary },
-  petTileBreed: { fontSize: 11, color: PawlyColors.textSecondary },
+  caregiverInitials: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
+  petName: {
+    fontSize: 13.5,
+    fontWeight: '700',
+  },
+  petMeta: {
+    fontSize: 11,
+  },
   addPetTile: {
-    width: 102,
+    width: 90,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
-    padding: 12,
-    borderRadius: PawlyRadius.card,
-    backgroundColor: PawlyColors.surfaceWarm,
+    gap: 6,
+    paddingVertical: 12,
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: PawlyColors.borderWarm,
   },
-  addPetIcon: {
-    width: 36,
-    height: 36,
-    alignItems: 'center',
-    justifyContent: 'center',
+  addPetLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: PawlyColors.primaryPressed,
   },
-  addPetLabel: { fontSize: 12.5, fontWeight: '700', color: PawlyColors.primary },
-  menuCard: {
-    backgroundColor: PawlyColors.surface,
+  quickCard: {
     borderRadius: PawlyRadius.card,
     borderWidth: 1,
-    borderColor: PawlyColors.border,
     paddingHorizontal: PawlySpacing.md,
   },
-  menuRow: {
+  quickRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    paddingVertical: 14,
+    paddingVertical: 15,
   },
-  menuDivider: { borderTopWidth: 1, borderTopColor: PawlyColors.border },
-  menuIcon: {
-    width: 26,
-    height: 26,
-    alignItems: 'center',
-    justifyContent: 'center',
+  quickDivider: {
+    borderTopWidth: 1,
   },
-  menuLabel: { fontSize: 14.5, fontWeight: '700', color: PawlyColors.textPrimary },
-  menuSub: { fontSize: 12, color: PawlyColors.textSecondary, marginTop: 1 },
+  quickLabel: {
+    flex: 1,
+    fontSize: 14.5,
+    fontWeight: '600',
+  },
+  planPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: PawlyRadius.pill,
+  },
+  planPillText: {
+    fontSize: 11.5,
+    fontWeight: '600',
+    color: PawlyColors.primaryPressed,
+  },
   logoutBtn: {
-    height: 50,
-    borderRadius: 25,
-    backgroundColor: PawlyColors.lostBg,
-    borderWidth: 1,
-    borderColor: '#FAD4D6',
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: PawlyColors.lostBorder,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
   },
-  logoutText: { fontSize: 14.5, fontWeight: '700', color: PawlyColors.lostText },
+  logoutText: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
+  switchTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+  },
+  switchBanner: {
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  switchBannerText: {
+    fontSize: 12.5,
+    fontWeight: '600',
+    color: PawlyColors.primaryPressed,
+  },
+  accountRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 12,
+  },
+  accountAvatar: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  accountInitials: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
+  accountNameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+  },
+  accountName: {
+    fontSize: 14,
+    fontWeight: '700',
+    flexShrink: 1,
+  },
+  roleTag: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: PawlyRadius.pill,
+  },
+  roleTagText: {
+    fontSize: 10.5,
+    fontWeight: '600',
+  },
+  accountMailLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  accountMail: {
+    fontSize: 12,
+  },
+  activeCheckCircle: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: PawlyColors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  switchActionText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: PawlyColors.primaryPressed,
+  },
+  versionFooter: {
+    textAlign: 'center',
+    fontSize: 12.5,
+    fontWeight: '600',
+    marginTop: 2,
+  },
+  fullSheetContent: {
+    padding: PawlySpacing.xl,
+    gap: 14,
+    paddingBottom: 40,
+  },
+  mediaRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  mediaBtn: {
+    flex: 1,
+    height: 40,
+    borderRadius: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  mediaBtnText: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  resetMediaBtn: {
+    alignSelf: 'center',
+    paddingVertical: 4,
+  },
+  resetMediaText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: PawlyColors.primaryPressed,
+  },
+  field: {
+    gap: 5,
+  },
+  fieldLabel: {
+    fontSize: 12.5,
+    fontWeight: '600',
+  },
+  googleFieldHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  googleLabelWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  switchGoogleLink: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: PawlyColors.primaryPressed,
+  },
+  input: {
+    height: 42,
+    borderRadius: 14,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    fontSize: 14.5,
+  },
+  bioInput: {
+    height: 64,
+    paddingTop: 10,
+    textAlignVertical: 'top',
+  },
+  saveBtn: {
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: PawlyColors.primary,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    marginTop: 4,
+  },
+  saveBtnText: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
+  memberRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+  },
+  memberBadge: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  memberInitials: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
+  memberName: {
+    fontSize: 14.5,
+    fontWeight: '700',
+  },
+  memberSub: {
+    fontSize: 12,
+    marginTop: 1,
+  },
+  infoCard: {
+    borderRadius: PawlyRadius.card,
+    borderWidth: 1,
+    padding: PawlySpacing.lg,
+    gap: 10,
+  },
+  infoCardTitle: {
+    fontSize: 16.5,
+    fontWeight: '700',
+  },
+  infoCardBody: {
+    fontSize: 13.5,
+    lineHeight: 20,
+  },
+  versionPillBox: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: PawlyRadius.pill,
+    marginTop: 4,
+  },
+  versionPillText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: PawlyColors.primaryPressed,
+  },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(30, 27, 24, 0.5)',
+    backgroundColor: 'rgba(30, 29, 32, 0.45)',
     alignItems: 'center',
     justifyContent: 'center',
     padding: PawlySpacing.xl,
   },
   modalCard: {
     width: '100%',
-    maxWidth: 380,
-    backgroundColor: PawlyColors.surface,
+    maxWidth: 370,
     borderRadius: 26,
     padding: PawlySpacing.xl,
     alignItems: 'center',
     gap: 12,
   },
   modalIcon: {
-    width: 54,
-    height: 54,
-    borderRadius: 18,
+    width: 44,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
   },
   modalTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: PawlyColors.textPrimary,
     textAlign: 'center',
   },
   modalBody: {
     fontSize: 13.5,
     lineHeight: 20,
-    color: PawlyColors.textSecondary,
     textAlign: 'center',
   },
-  modalActions: { flexDirection: 'row', gap: 10, width: '100%', marginTop: 6 },
+  modalActions: {
+    flexDirection: 'row',
+    gap: 10,
+    width: '100%',
+    marginTop: 4,
+  },
   modalCancel: {
     flex: 1,
     height: 46,
     borderRadius: 23,
-    backgroundColor: PawlyColors.surfaceMuted,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  modalCancelText: { fontSize: 14, fontWeight: '700', color: PawlyColors.textPrimary },
+  modalCancelText: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
   modalConfirm: {
     flex: 1,
     height: 46,
@@ -441,5 +1749,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  modalConfirmText: { fontSize: 14, fontWeight: '700', color: '#FFFFFF' },
+  modalConfirmText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
 });

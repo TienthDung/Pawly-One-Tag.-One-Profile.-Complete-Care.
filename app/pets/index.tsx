@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { Archive, ChevronRight, Plus, Search } from 'lucide-react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
+import { PushScreenSlide } from '@/components/FullScreenSlide';
 import { PetAvatar } from '@/components/PetAvatar';
 import { SpringPressable, StaggerCard } from '@/components/MotionPrimitives';
 import { PawlyColors, PawlyRadius, PawlyShadow, PawlySpacing } from '@/constants/theme';
@@ -19,7 +20,8 @@ export default function PetsIndexScreen() {
   );
 
   return (
-    <View style={styles.screen}>
+    <PushScreenSlide>
+      <View style={styles.screen}>
       <ScreenHeader
         title="My Pets"
         subtitle={`${pets.filter((p) => !p.archived).length} active profiles`}
@@ -90,7 +92,8 @@ export default function PetsIndexScreen() {
           ))}
         </View>
       </ScrollView>
-    </View>
+      </View>
+    </PushScreenSlide>
   );
 }
 

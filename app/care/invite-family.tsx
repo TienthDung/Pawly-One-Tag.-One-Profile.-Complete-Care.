@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { ScreenHeader } from '@/components/ScreenHeader';
+import { PushScreenSlide } from '@/components/FullScreenSlide';
 import { SpringPressable } from '@/components/MotionPrimitives';
 import { PawlyColors, PawlyRadius, PawlyShadow, PawlySpacing } from '@/constants/theme';
 import { usePetStore } from '@/store/usePetStore';
@@ -27,7 +28,8 @@ export default function InviteFamilyScreen() {
   };
 
   return (
-    <View style={styles.screen}>
+    <PushScreenSlide>
+      <View style={styles.screen}>
       <ScreenHeader title="Invite Family Care" subtitle="Share real-time routines & alerts" />
       <ScrollView contentContainerStyle={styles.content}>
         <View style={[styles.card, PawlyShadow.card]}>
@@ -98,7 +100,8 @@ export default function InviteFamilyScreen() {
           </SpringPressable>
         </View>
       </ScrollView>
-    </View>
+      </View>
+    </PushScreenSlide>
   );
 }
 

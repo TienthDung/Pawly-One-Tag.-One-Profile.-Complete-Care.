@@ -1,11 +1,14 @@
 import React from 'react';
-import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
-import { PawlyColors, PawlyRadius, PawlyShadow, PawlySpacing } from '@/constants/theme';
+import { PushScreenSlide } from '@/components/FullScreenSlide';
+import { PawlySwitch } from '@/components/PawlySwitch';
+import { getPawlyPalette, PawlyRadius, PawlyShadow, PawlySpacing } from '@/constants/theme';
 import { usePetStore } from '@/store/usePetStore';
 
 export default function SettingsNotificationsScreen() {
   const { settings, updateSettings, pets } = usePetStore();
+  const palette = getPawlyPalette(settings.themeMode);
 
   const toggleCategory = (key: keyof typeof settings.notifications) => {
     updateSettings({
@@ -24,10 +27,17 @@ export default function SettingsNotificationsScreen() {
   };
 
   return (
-    <View style={styles.screen}>
-      <ScreenHeader title="Notifications" subtitle="Categories, Quiet Hours & Per-Pet Mute" />
+    <PushScreenSlide>
+      <View style={[styles.screen, { backgroundColor: palette.background }]}>
+      <ScreenHeader title="Notifications" subtitle="Categories & Per-Pet Mute" />
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={[styles.card, PawlyShadow.card]}>
+        <View
+          style={[
+            styles.card,
+            PawlyShadow.card,
+            { backgroundColor: palette.surface, borderColor: palette.border },
+          ]}
+        >
           {(
             [
               ['careReminders', 'Care & Feeding Reminders'],
@@ -36,71 +46,69 @@ export default function SettingsNotificationsScreen() {
               ['familyActivity', 'Family Care Activity'],
             ] as const
           ).map(([key, label], idx) => (
-            <View key={key} style={[styles.row, idx > 0 && styles.divider]}>
-              <Text style={styles.title}>{label}</Text>
-              <Switch
+            <View
+              key={key}
+              style={[
+                styles.row,
+                idx > 0 && [styles.divider, { borderTopColor: palette.border }],
+              ]}
+            >
+              <Text style={[styles.title, { color: palette.textPrimary }]}>{label}</Text>
+              <PawlySwitch
                 value={settings.notifications[key]}
                 onValueChange={() => toggleCategory(key)}
-                trackColor={{ false: PawlyColors.border, true: PawlyColors.primary }}
-                thumbColor="#FFFFFF"
+                accessibilityLabel={label}
               />
             </View>
           ))}
         </View>
 
-        <View style={[styles.card, PawlyShadow.card]}>
-          <View style={styles.row}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.title}>Quiet Hours ({settings.quietHoursRange})</Text>
-              <Text style={styles.sub}>Lost Mode alerts always bypass Quiet Hours</Text>
-            </View>
-            <Switch
-              value={settings.quietHoursEnabled}
-              onValueChange={(v) => updateSettings({ quietHoursEnabled: v })}
-              trackColor={{ false: PawlyColors.border, true: PawlyColors.primary }}
-              thumbColor="#FFFFFF"
-            />
-          </View>
-        </View>
-
-        <View style={[styles.card, PawlyShadow.card]}>
-          <Text style={styles.sectionHeader}>Mute Routine Alerts Per Pet</Text>
+        <View
+          style={[
+            styles.card,
+            PawlyShadow.card,
+            { backgroundColor: palette.surface, borderColor: palette.border },
+          ]}
+        >
+          <Text style={[styles.sectionHeader, { color: palette.textSecondary }]}>
+            Mute Routine Alerts Per Pet
+          </Text>
           {pets.map((pet) => (
-            <View key={pet.id} style={[styles.row, styles.divider]}>
-              <Text style={styles.title}>{pet.name}</Text>
-              <Switch
+            <View
+              key={pet.id}
+              style={[styles.row, styles.divider, { borderTopColor: palette.border }]}
+            >
+              <Text style={[styles.title, { color: palette.textPrimary }]}>{pet.name}</Text>
+              <PawlySwitch
                 value={settings.mutedPetIds.includes(pet.id)}
                 onValueChange={() => togglePetMute(pet.id)}
-                trackColor={{ false: PawlyColors.border, true: pet.accentColor }}
-                thumbColor="#FFFFFF"
+                activeColor={pet.accentColor}
+                accessibilityLabel={`Mute routine alerts for ${pet.name}`}
               />
             </View>
           ))}
         </View>
       </ScrollView>
-    </View>
+      </View>
+    </PushScreenSlide>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: PawlyColors.background },
+  screen: { flex: 1 },
   content: { padding: PawlySpacing.lg, gap: PawlySpacing.md, paddingBottom: 40 },
   card: {
-    backgroundColor: PawlyColors.surface,
     borderRadius: PawlyRadius.card,
     borderWidth: 1,
-    borderColor: PawlyColors.border,
     paddingHorizontal: PawlySpacing.lg,
     paddingVertical: 8,
   },
   sectionHeader: {
     fontSize: 13,
-    fontWeight: '800',
-    color: PawlyColors.textSecondary,
+    fontWeight: '700',
     paddingVertical: 8,
   },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 10 },
-  divider: { borderTopWidth: 1, borderTopColor: PawlyColors.border },
-  title: { fontSize: 14.5, fontWeight: '700', color: PawlyColors.textPrimary },
-  sub: { fontSize: 12, color: PawlyColors.textSecondary, marginTop: 2 },
+  divider: { borderTopWidth: 1 },
+  title: { fontSize: 14.5, fontWeight: '600' },
 });

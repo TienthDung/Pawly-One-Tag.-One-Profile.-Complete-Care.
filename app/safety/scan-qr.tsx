@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { QrCode, CheckCircle2, ScanLine } from 'lucide-react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
+import { PushScreenSlide } from '@/components/FullScreenSlide';
 import { SpringPressable } from '@/components/MotionPrimitives';
 import { PawlyColors, PawlyRadius, PawlyShadow, PawlySpacing } from '@/constants/theme';
 
@@ -10,7 +11,8 @@ export default function ScanQrScreen() {
   const [scanned, setScanned] = useState(false);
 
   return (
-    <View style={styles.screen}>
+    <PushScreenSlide>
+      <View style={styles.screen}>
       <ScreenHeader title="QR / Smart Tag Scanner" subtitle="Camera & Vet Connect Mockup" />
       <View style={styles.body}>
         <View style={[styles.cameraFrame, PawlyShadow.card]}>
@@ -48,7 +50,8 @@ export default function ScanQrScreen() {
           )}
         </View>
       </View>
-    </View>
+      </View>
+    </PushScreenSlide>
   );
 }
 

@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { CheckCircle2, QrCode, Tag } from 'lucide-react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
+import { PushScreenSlide } from '@/components/FullScreenSlide';
 import { SpringPressable } from '@/components/MotionPrimitives';
 import { PawlyColors, PawlyRadius, PawlyShadow, PawlySpacing } from '@/constants/theme';
 import { SubscriptionPlanId, usePetStore } from '@/store/usePetStore';
@@ -33,7 +34,8 @@ export default function BillingCheckoutScreen() {
   };
 
   return (
-    <View style={styles.screen}>
+    <PushScreenSlide>
+      <View style={styles.screen}>
       <ScreenHeader title="Checkout" subtitle="VietQR & In-App Purchase Mockup" />
       <ScrollView contentContainerStyle={styles.content}>
         {paid ? (
@@ -97,7 +99,8 @@ export default function BillingCheckoutScreen() {
           </View>
         )}
       </ScrollView>
-    </View>
+      </View>
+    </PushScreenSlide>
   );
 }
 
