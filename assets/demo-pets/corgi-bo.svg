@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <defs>
+    <linearGradient id="boBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFEAD5"/>
+      <stop offset="100%" stop-color="#FFD1A9"/>
+    </linearGradient>
+  </defs>
+  <circle cx="60" cy="60" r="60" fill="url(#boBg)"/>
+  <!-- Corgi Ears -->
+  <path d="M26 52 L22 18 L48 34 Z" fill="#E07A38" stroke="#2A1F1A" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M29 45 L27 26 L42 36 Z" fill="#FFC9B3"/>
+  <path d="M94 52 L98 18 L72 34 Z" fill="#E07A38" stroke="#2A1F1A" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M91 45 L93 26 L78 36 Z" fill="#FFC9B3"/>
+  <!-- Head -->
+  <ellipse cx="60" cy="63" rx="34" ry="30" fill="#E07A38" stroke="#2A1F1A" stroke-width="2.5"/>
+  <!-- White Corgi Blaze & Muzzle -->
+  <path d="M60 35 C55 46, 52 54, 42 58 C34 62, 34 79, 45 86 C54 91, 66 91, 75 86 C86 79, 86 62, 78 58 C68 54, 65 46, 60 35 Z" fill="#FFFDF9"/>
+  <!-- Eyes -->
+  <circle cx="46" cy="56" r="4.2" fill="#2A1F1A"/>
+  <circle cx="44.8" cy="54.5" r="1.4" fill="#FFFFFF"/>
+  <circle cx="74" cy="56" r="4.2" fill="#2A1F1A"/>
+  <circle cx="72.8" cy="54.5" r="1.4" fill="#FFFFFF"/>
+  <!-- Cheeks -->
+  <ellipse cx="38" cy="65" rx="4.5" ry="2.6" fill="#FFA680" opacity="0.65"/>
+  <ellipse cx="82" cy="65" rx="4.5" ry="2.6" fill="#FFA680" opacity="0.65"/>
+  <!-- Nose & Smile -->
+  <ellipse cx="60" cy="65" rx="5.5" ry="4" fill="#2A1F1A"/>
+  <path d="M54 73 Q60 79 66 73" fill="none" stroke="#2A1F1A" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- Collar & Round QR Tag -->
+  <path d="M36 89 Q60 99 84 89" fill="none" stroke="#2A9D8F" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="60" cy="98" r="7.5" fill="#FFD166" stroke="#2A1F1A" stroke-width="2"/>
+  <rect x="56.5" y="94.5" width="3" height="3" fill="#2A1F1A"/>
+  <rect x="60.5" y="94.5" width="3" height="3" fill="#2A1F1A"/>
+  <rect x="56.5" y="98.5" width="3" height="3" fill="#2A1F1A"/>
+  <rect x="60.5" y="98.5" width="2" height="2" fill="#2A1F1A"/>
+</svg>

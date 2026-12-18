@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <defs>
+    <linearGradient id="mitBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#E2F5F2"/>
+      <stop offset="100%" stop-color="#BDE8E1"/>
+    </linearGradient>
+  </defs>
+  <circle cx="60" cy="60" r="60" fill="url(#mitBg)"/>
+  <!-- Floppy Golden Ears -->
+  <path d="M30 44 C18 48, 14 72, 24 82 C31 87, 36 74, 36 58 Z" fill="#D99B38" stroke="#2A1F1A" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M90 44 C102 48, 106 72, 96 82 C89 87, 84 74, 84 58 Z" fill="#D99B38" stroke="#2A1F1A" stroke-width="2.5" stroke-linejoin="round"/>
+  <!-- Head -->
+  <ellipse cx="60" cy="61" rx="32" ry="30" fill="#F2B857" stroke="#2A1F1A" stroke-width="2.5"/>
+  <!-- Soft Muzzle -->
+  <ellipse cx="60" cy="70" rx="18" ry="14" fill="#FFE0A3"/>
+  <!-- Eyes -->
+  <circle cx="46" cy="54" r="4.2" fill="#2A1F1A"/>
+  <circle cx="44.8" cy="52.5" r="1.4" fill="#FFFFFF"/>
+  <circle cx="74" cy="54" r="4.2" fill="#2A1F1A"/>
+  <circle cx="72.8" cy="52.5" r="1.4" fill="#FFFFFF"/>
+  <!-- Nose & Happy Tongue -->
+  <ellipse cx="60" cy="64" rx="5.5" ry="4" fill="#2A1F1A"/>
+  <path d="M53 71 Q60 77 67 71" fill="none" stroke="#2A1F1A" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M56 74 C56 83, 64 83, 64 74 Z" fill="#FF7B89" stroke="#2A1F1A" stroke-width="1.8"/>
+  <!-- Teal Collar -->
+  <path d="M38 89 Q60 98 82 89" fill="none" stroke="#2A9D8F" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="60" cy="96" r="5" fill="#FFFFFF" stroke="#2A1F1A" stroke-width="2"/>
+</svg>

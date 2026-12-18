@@ -1,0 +1,50 @@
+import React from 'react';
+import { View } from 'react-native';
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { PawlyColors } from '@/constants/theme';
+
+export default function RootLayout() {
+  return (
+    <SafeAreaProvider>
+      <View style={{ flex: 1, backgroundColor: PawlyColors.background }}>
+        <StatusBar style="dark" />
+        <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: PawlyColors.background },
+          animation: 'fade_from_bottom',
+        }}
+      >
+        <Stack.Screen name="index" />
+        <Stack.Screen name="splash" options={{ animation: 'fade' }} />
+        <Stack.Screen name="(auth)" />
+        <Stack.Screen name="(onboarding)" />
+        <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
+        <Stack.Screen name="pets/index" />
+        <Stack.Screen name="pets/[id]" />
+        <Stack.Screen name="pets/new" />
+        <Stack.Screen name="health/[recordId]" />
+        <Stack.Screen name="health/add" />
+        <Stack.Screen name="care/task-form" />
+        <Stack.Screen name="care/invite-family" />
+        <Stack.Screen name="safety/scan-qr" />
+        <Stack.Screen name="safety/bulk-lost" />
+        <Stack.Screen name="safety/public-preview" />
+        <Stack.Screen name="chat/index" />
+        <Stack.Screen name="chat/[roomId]" />
+        <Stack.Screen name="billing/plans" />
+        <Stack.Screen name="billing/checkout" />
+        <Stack.Screen name="billing/history" />
+        <Stack.Screen name="settings/index" />
+        <Stack.Screen name="settings/account" />
+        <Stack.Screen name="settings/security" />
+        <Stack.Screen name="settings/notifications" />
+        <Stack.Screen name="settings/privacy" />
+        <Stack.Screen name="settings/preferences" />
+      </Stack>
+      </View>
+    </SafeAreaProvider>
+  );
+}

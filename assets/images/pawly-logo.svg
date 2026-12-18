@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 72" width="220" height="72">
+  <rect width="220" height="72" rx="16" fill="#FFA066"/>
+  <!-- Small paw print above 'y' -->
+  <circle cx="176" cy="14" r="2.8" fill="#FFFFFF"/>
+  <circle cx="183" cy="12" r="2.8" fill="#FFFFFF"/>
+  <circle cx="190" cy="14" r="2.8" fill="#FFFFFF"/>
+  <ellipse cx="183" cy="21" rx="5.5" ry="4.2" fill="#FFFFFF"/>
+  <!-- Rounded White Wordmark -->
+  <text x="28" y="50" font-family="Nunito, Quicksand, Arial Rounded MT Bold, sans-serif" font-size="40" font-weight="800" fill="#FFFFFF" letter-spacing="1">Pawly</text>
+</svg>
