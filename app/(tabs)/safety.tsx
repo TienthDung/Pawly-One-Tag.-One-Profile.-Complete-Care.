@@ -179,21 +179,11 @@ export default function SafetyTabScreen() {
                   key={scan.id}
                   style={[styles.scanRow, idx > 0 && styles.ruleDivider]}
                 >
-                  <View
-                    style={[
-                      styles.scanIcon,
-                      {
-                        backgroundColor:
-                          scan.modeAtScan === 'lost'
-                            ? PawlyColors.lostBg
-                            : PawlyColors.surfaceMuted,
-                      },
-                    ]}
-                  >
+                  <View style={styles.scanIcon}>
                     {scan.modeAtScan === 'lost' ? (
-                      <ShieldAlert size={16} color={PawlyColors.lostText} />
+                      <ShieldAlert size={18} color={PawlyColors.lostText} />
                     ) : (
-                      <ShieldCheck size={16} color={PawlyColors.vetVerifiedText} />
+                      <ShieldCheck size={18} color={PawlyColors.vetVerifiedText} />
                     )}
                   </View>
                   <View style={{ flex: 1, gap: 2 }}>
@@ -299,10 +289,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: PawlyRadius.pill,
-    backgroundColor: PawlyColors.surfaceMuted,
   },
   nfcText: { fontSize: 11, fontWeight: '600', color: PawlyColors.textSecondary },
   statusText: { fontSize: 12, fontWeight: '600' },
@@ -320,9 +306,8 @@ const styles = StyleSheet.create({
   ruleSub: { fontSize: 12, color: PawlyColors.textSecondary, marginTop: 2 },
   scanRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   scanIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 11,
+    width: 26,
+    height: 26,
     alignItems: 'center',
     justifyContent: 'center',
   },

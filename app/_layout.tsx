@@ -34,6 +34,7 @@ export default function RootLayout() {
         <Stack.Screen name="safety/public-preview" />
         <Stack.Screen name="chat/index" />
         <Stack.Screen name="chat/[roomId]" />
+        <Stack.Screen name="notifications" />
         <Stack.Screen name="billing/plans" />
         <Stack.Screen name="billing/checkout" />
         <Stack.Screen name="billing/history" />

@@ -9,9 +9,7 @@ import {
   LogOut,
   MessageCircle,
   Plus,
-  QrCode,
   Settings,
-  Users,
 } from 'lucide-react-native';
 import { PetAvatar } from '@/components/PetAvatar';
 import { SpringPressable, StaggerCard } from '@/components/MotionPrimitives';
@@ -142,32 +140,20 @@ export default function ProfileTabScreen() {
           <View style={[styles.menuCard, PawlyShadow.card]}>
             {[
               {
-                label: 'Service Chat',
-                sub: 'Family, Vet, Pet Sitter & Support',
+                label: 'Chat',
+                sub: 'Family & Vets',
                 icon: MessageCircle,
                 route: '/chat' as const,
               },
               {
                 label: 'Billing & Plans',
-                sub: `${planLabel} • Smart Tag orders`,
+                sub: planLabel,
                 icon: CreditCard,
                 route: '/billing/plans' as const,
               },
               {
-                label: 'Vet Connect QR',
-                sub: 'Share multi-pet medical timeline',
-                icon: QrCode,
-                route: '/safety/scan-qr' as const,
-              },
-              {
-                label: 'Guest & Family Access',
-                sub: 'Invite caregivers or sitters',
-                icon: Users,
-                route: '/care/invite-family' as const,
-              },
-              {
-                label: 'App Settings',
-                sub: 'Security, notifications, privacy & units',
+                label: 'Settings',
+                sub: 'Account, Notifications & Units',
                 icon: Settings,
                 route: '/settings' as const,
               },
@@ -281,12 +267,8 @@ const styles = StyleSheet.create({
     color: PawlyColors.textPrimary,
   },
   settingsBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: PawlyColors.surface,
-    borderWidth: 1,
-    borderColor: PawlyColors.border,
+    width: 36,
+    height: 36,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -366,10 +348,8 @@ const styles = StyleSheet.create({
     borderColor: PawlyColors.borderWarm,
   },
   addPetIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: '#FFFFFF',
+    width: 36,
+    height: 36,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -389,10 +369,8 @@ const styles = StyleSheet.create({
   },
   menuDivider: { borderTopWidth: 1, borderTopColor: PawlyColors.border },
   menuIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    backgroundColor: PawlyColors.surfaceMuted,
+    width: 26,
+    height: 26,
     alignItems: 'center',
     justifyContent: 'center',
   },

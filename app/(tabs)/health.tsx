@@ -203,29 +203,21 @@ export default function HealthTabScreen() {
                         <Text style={styles.petTagText}>{pet.name}</Text>
                       </View>
                     )}
-                    <View
+                  <View style={styles.verifyBadge}>
+                    {isVet && <ShieldCheck size={13} color={PawlyColors.vetVerifiedText} />}
+                    <Text
                       style={[
-                        styles.verifyBadge,
+                        styles.verifyText,
                         {
-                          backgroundColor: isVet
-                            ? PawlyColors.vetVerifiedBg
-                            : PawlyColors.ownerEnteredBg,
+                          color: isVet
+                            ? PawlyColors.vetVerifiedText
+                            : PawlyColors.ownerEnteredText,
                         },
                       ]}
                     >
-                      <Text
-                        style={[
-                          styles.verifyText,
-                          {
-                            color: isVet
-                              ? PawlyColors.vetVerifiedText
-                              : PawlyColors.ownerEnteredText,
-                          },
-                        ]}
-                      >
-                        {isVet ? 'Vet-verified' : 'Owner-entered'}
-                      </Text>
-                    </View>
+                      {isVet ? 'Vet-verified' : 'Owner-entered'}
+                    </Text>
+                  </View>
                   </View>
 
                   <Text style={styles.recordTitle}>{rec.title}</Text>
@@ -273,12 +265,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingHorizontal: 13,
-    height: 38,
-    borderRadius: PawlyRadius.pill,
-    backgroundColor: PawlyColors.surface,
-    borderWidth: 1,
-    borderColor: PawlyColors.border,
+    paddingHorizontal: 8,
+    height: 36,
   },
   iconPillText: { fontSize: 12.5, fontWeight: '700', color: PawlyColors.inkDark },
   addBtn: {
@@ -329,22 +317,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 10,
-    backgroundColor: PawlyColors.lostBg,
   },
-  allergyText: { fontSize: 11.5, fontWeight: '700', color: PawlyColors.lostText, flex: 1 },
+  allergyText: { fontSize: 12, fontWeight: '700', color: PawlyColors.lostText, flex: 1 },
   okPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 10,
-    backgroundColor: PawlyColors.vetVerifiedBg,
   },
-  okText: { fontSize: 11.5, fontWeight: '700', color: PawlyColors.vetVerifiedText },
+  okText: { fontSize: 12, fontWeight: '700', color: PawlyColors.vetVerifiedText },
   filterSection: { gap: 10 },
   catRow: { paddingHorizontal: PawlySpacing.lg, gap: 8 },
   catChip: {
@@ -367,12 +347,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: PawlyRadius.pill,
-    backgroundColor: PawlyColors.vetVerifiedBg,
+    paddingVertical: 4,
   },
-  vetToggleActive: { backgroundColor: PawlyColors.vetVerifiedText },
+  vetToggleActive: {
+    paddingHorizontal: 10,
+    borderRadius: PawlyRadius.pill,
+    backgroundColor: PawlyColors.vetVerifiedText,
+  },
   vetToggleText: { fontSize: 12, fontWeight: '700', color: PawlyColors.vetVerifiedText },
   timeline: { paddingHorizontal: PawlySpacing.lg, gap: 10 },
   recordCard: {
@@ -388,15 +369,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: PawlyRadius.pill,
-    backgroundColor: PawlyColors.surfaceMuted,
   },
   petDot: { width: 7, height: 7, borderRadius: 3.5 },
-  petTagText: { fontSize: 12, fontWeight: '700', color: PawlyColors.textPrimary },
-  verifyBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: PawlyRadius.pill },
-  verifyText: { fontSize: 11.5, fontWeight: '700' },
+  petTagText: { fontSize: 12.5, fontWeight: '700', color: PawlyColors.textPrimary },
+  verifyBadge: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  verifyText: { fontSize: 12, fontWeight: '700' },
   recordTitle: { fontSize: 15.5, fontWeight: '700', color: PawlyColors.textPrimary },
   recordNotes: { fontSize: 13, lineHeight: 19, color: PawlyColors.textSecondary },
   recordFooter: {

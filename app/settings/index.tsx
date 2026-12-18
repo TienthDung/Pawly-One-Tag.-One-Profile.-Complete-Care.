@@ -1,14 +1,7 @@
 import React from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import {
-  Bell,
-  ChevronRight,
-  Lock,
-  Shield,
-  Sliders,
-  UserRound,
-} from 'lucide-react-native';
+import { Bell, ChevronRight, Lock, Sliders, UserRound } from 'lucide-react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { SpringPressable } from '@/components/MotionPrimitives';
 import { PawlyColors, PawlyRadius, PawlyShadow, PawlySpacing } from '@/constants/theme';
@@ -16,40 +9,34 @@ import { PawlyColors, PawlyRadius, PawlyShadow, PawlySpacing } from '@/constants
 const ITEMS = [
   {
     title: 'Account & Household',
-    sub: 'Owner name, emergency phone, household title',
+    sub: 'Name & emergency phone',
     icon: UserRound,
     route: '/settings/account' as const,
   },
   {
-    title: 'Security',
-    sub: 'Password, Face ID / PIN, active devices',
-    icon: Lock,
-    route: '/settings/security' as const,
-  },
-  {
     title: 'Notifications',
-    sub: 'Care reminders, per-pet mute, Quiet Hours',
+    sub: 'Alerts, Quiet Hours & mute',
     icon: Bell,
     route: '/settings/notifications' as const,
   },
   {
-    title: 'Privacy & Tag Defaults',
-    sub: 'Device permissions, Public Tag rules, export data',
-    icon: Shield,
-    route: '/settings/privacy' as const,
-  },
-  {
     title: 'Preferences',
-    sub: 'Language, weight unit (kg/lb), theme',
+    sub: 'Language & weight unit',
     icon: Sliders,
     route: '/settings/preferences' as const,
+  },
+  {
+    title: 'Security',
+    sub: 'App PIN & devices',
+    icon: Lock,
+    route: '/settings/security' as const,
   },
 ];
 
 export default function SettingsIndexScreen() {
   return (
     <View style={styles.screen}>
-      <ScreenHeader title="Settings" subtitle="Manage your Pawly experience" />
+      <ScreenHeader title="Settings" />
       <ScrollView contentContainerStyle={styles.content}>
         <View style={[styles.card, PawlyShadow.card]}>
           {ITEMS.map((item, idx) => {
@@ -90,10 +77,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 15 },
   divider: { borderTopWidth: 1, borderTopColor: PawlyColors.border },
   iconBox: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    backgroundColor: PawlyColors.surfaceMuted,
+    width: 28,
+    height: 28,
     alignItems: 'center',
     justifyContent: 'center',
   },

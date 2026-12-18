@@ -26,8 +26,8 @@
       "favicon": "./assets/images/favicon.png"
     },
     "androidStatusBar": {
-      "backgroundColor": "#FFFBF5",
-      "barStyle": "dark-content"
+      "backgroundColor": "#F59245",
+      "barStyle": "light-content"
     },
     "plugins": [
       "expo-router",

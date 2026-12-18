@@ -12,9 +12,9 @@ export default function TabsLayout() {
         sceneStyle: { backgroundColor: PawlyColors.background },
       }}
     >
-      <Tabs.Screen name="home" options={{ title: 'Today' }} />
-      <Tabs.Screen name="health" options={{ title: 'Health' }} />
+      <Tabs.Screen name="home" options={{ title: 'Home' }} />
       <Tabs.Screen name="care" options={{ title: 'Care' }} />
+      <Tabs.Screen name="health" options={{ title: 'Health' }} />
       <Tabs.Screen name="safety" options={{ title: 'Safety' }} />
       <Tabs.Screen name="profile" options={{ title: 'Profile' }} />
     </Tabs>

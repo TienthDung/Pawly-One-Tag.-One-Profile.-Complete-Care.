@@ -150,6 +150,16 @@ export interface AppSettings {
   };
 }
 
+export interface NotificationItem {
+  id: string;
+  type: 'alert' | 'warning' | 'activity';
+  title: string;
+  body: string;
+  timestamp: string;
+  read: boolean;
+  petId?: string;
+}
+
 export interface PetStoreState {
   selectedPetId: SelectedPetFilter;
   pets: PetProfile[];
@@ -157,6 +167,7 @@ export interface PetStoreState {
   medicalRecords: MedicalRecord[];
   familyMembers: FamilyMember[];
   activityFeed: ActivityFeedItem[];
+  notificationsInbox: NotificationItem[];
   scanHistory: TagScanEvent[];
   privacyRules: PrivacyRules;
   chatRooms: ChatRoom[];
@@ -189,6 +200,8 @@ export interface PetStoreState {
   signOutMock: () => void;
   updateUser: (patch: Partial<AuthUser>) => void;
   updateSettings: (patch: Partial<AppSettings>) => void;
+  markNotificationRead: (id: string) => void;
+  markAllNotificationsRead: () => void;
 }
 
 const initialPets: PetProfile[] = [
@@ -410,6 +423,36 @@ const initialActivityFeed: ActivityFeedItem[] = [
   },
 ];
 
+const initialNotificationsInbox: NotificationItem[] = [
+  {
+    id: 'notif-1',
+    type: 'alert',
+    title: 'Rabies Booster Due Soon',
+    body: 'Bo is scheduled for Rabies Booster on Dec 28.',
+    timestamp: '10m ago',
+    read: false,
+    petId: 'pet-bo',
+  },
+  {
+    id: 'notif-2',
+    type: 'warning',
+    title: 'Allergy Reminder',
+    body: 'Soc: Avoid dairy treats during grooming.',
+    timestamp: '1h ago',
+    read: false,
+    petId: 'pet-soc',
+  },
+  {
+    id: 'notif-3',
+    type: 'activity',
+    title: 'Linh Pham • Breakfast',
+    body: 'Checked off Breakfast for Bo.',
+    timestamp: '07:35',
+    read: true,
+    petId: 'pet-bo',
+  },
+];
+
 const initialScanHistory: TagScanEvent[] = [
   {
     id: 'scan-1',
@@ -520,6 +563,7 @@ export const usePetStore = create<PetStoreState>((set, get) => ({
   medicalRecords: initialMedicalRecords,
   familyMembers: initialFamilyMembers,
   activityFeed: initialActivityFeed,
+  notificationsInbox: initialNotificationsInbox,
   scanHistory: initialScanHistory,
   privacyRules: {
     showPhoneWhenNormal: false,
@@ -785,6 +829,18 @@ export const usePetStore = create<PetStoreState>((set, get) => ({
   updateSettings: (patch) =>
     set((state) => ({
       settings: { ...state.settings, ...patch },
+    })),
+
+  markNotificationRead: (id) =>
+    set((state) => ({
+      notificationsInbox: state.notificationsInbox.map((n) =>
+        n.id === id ? { ...n, read: true } : n
+      ),
+    })),
+
+  markAllNotificationsRead: () =>
+    set((state) => ({
+      notificationsInbox: state.notificationsInbox.map((n) => ({ ...n, read: true })),
     })),
 }));
 

@@ -23,16 +23,7 @@ export default function HealthRecordDetailScreen() {
         {record ? (
           <View style={[styles.card, PawlyShadow.card]}>
             <View style={styles.topRow}>
-              <View
-                style={[
-                  styles.badge,
-                  {
-                    backgroundColor: isVet
-                      ? PawlyColors.vetVerifiedBg
-                      : PawlyColors.ownerEnteredBg,
-                  },
-                ]}
-              >
+              <View style={styles.badge}>
                 {isVet && <ShieldCheck size={14} color={PawlyColors.vetVerifiedText} />}
                 <Text
                   style={[
@@ -106,19 +97,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: PawlyRadius.pill,
   },
-  badgeText: { fontSize: 12.5, fontWeight: '800' },
+  badgeText: { fontSize: 13, fontWeight: '700' },
   lockPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: PawlyRadius.pill,
-    backgroundColor: PawlyColors.surfaceMuted,
   },
   lockText: { fontSize: 11.5, fontWeight: '700', color: PawlyColors.textSecondary },
   title: { fontSize: 22, fontWeight: '800', color: PawlyColors.textPrimary },

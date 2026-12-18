@@ -132,10 +132,8 @@ const styles = StyleSheet.create({
   meta: { fontSize: 12.5, color: PawlyColors.textSecondary },
   tag: { fontSize: 11.5, fontWeight: '700', color: PawlyColors.primary },
   archiveBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
-    backgroundColor: PawlyColors.surfaceMuted,
+    width: 32,
+    height: 32,
     alignItems: 'center',
     justifyContent: 'center',
   },

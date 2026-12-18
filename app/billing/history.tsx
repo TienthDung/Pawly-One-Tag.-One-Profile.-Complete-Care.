@@ -76,10 +76,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: PawlyRadius.pill,
-    backgroundColor: PawlyColors.vetVerifiedBg,
   },
   paidText: { fontSize: 11, fontWeight: '700', color: PawlyColors.vetVerifiedText },
 });

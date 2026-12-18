@@ -166,13 +166,10 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   circleNavBtn: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: PawlyColors.surface,
+    width: 38,
+    height: 38,
     alignItems: 'center',
     justifyContent: 'center',
-    ...PawlyShadow.card,
   },
   sheet: {
     flex: 1,
@@ -204,10 +201,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: PawlyRadius.pill,
-    backgroundColor: PawlyColors.vetVerifiedBg,
   },
   verifiedText: { fontSize: 11.5, fontWeight: '700', color: PawlyColors.vetVerifiedText },
   statsRow: {

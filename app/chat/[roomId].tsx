@@ -8,19 +8,20 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
-import { Send, Sparkles, Stethoscope } from 'lucide-react-native';
-import { ScreenHeader } from '@/components/ScreenHeader';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StatusBar } from 'expo-status-bar';
+import { ArrowLeft, Mic, Paperclip, Phone, Send, Video } from 'lucide-react-native';
 import { SpringPressable } from '@/components/MotionPrimitives';
-import { PawlyColors, PawlyRadius, PawlyShadow, PawlySpacing } from '@/constants/theme';
+import { PawlyColors, PawlySpacing } from '@/constants/theme';
 import { usePetStore } from '@/store/usePetStore';
 
 export default function ChatRoomScreen() {
+  const insets = useSafeAreaInsets();
   const { roomId } = useLocalSearchParams<{ roomId: string }>();
-  const { chatRooms, chatMessages, pets, sendChatMessage } = usePetStore();
+  const { chatRooms, chatMessages, sendChatMessage } = usePetStore();
   const room = chatRooms.find((r) => r.id === roomId) ?? chatRooms[0];
   const messages = chatMessages[room.id] ?? [];
-  const attachedPets = pets.filter((p) => room.petIds.includes(p.id));
 
   const [draft, setDraft] = useState('');
 
@@ -30,34 +31,55 @@ export default function ChatRoomScreen() {
     setDraft('');
   };
 
-  const handleSendRichCard = (type: 'vet-connect' | 'guest-care') => {
-    sendChatMessage(
-      room.id,
-      type === 'vet-connect'
-        ? 'Shared Vet Connect Medical Summary'
-        : 'Shared Guest Care Routine Card',
-      {
-        richCard: {
-          type,
-          title: type === 'vet-connect' ? 'Vet Connect Card' : 'Guest Care Card',
-          subtitle: `${attachedPets.map((p) => p.name).join(', ')} • Live synced`,
-          petIds: room.petIds,
-        },
-      }
-    );
-  };
+  const initials = room.title
+    .split(' ')
+    .filter((w) => w.length > 1)
+    .slice(0, 2)
+    .map((w) => w[0].toUpperCase())
+    .join('');
 
   return (
     <KeyboardAvoidingView
       style={styles.screen}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <ScreenHeader
-        title={room.title}
-        subtitle={`Pets: ${attachedPets.map((p) => p.name).join(', ')}`}
-      />
+      <StatusBar style="light" />
 
-      <ScrollView contentContainerStyle={styles.messagesWrap}>
+      {/* Orange Header matching reference thread screen */}
+      <View style={[styles.header, { paddingTop: Math.max(insets.top, 14) + 6 }]}>
+        <View style={styles.headerLeft}>
+          <SpringPressable onPress={() => router.back()} style={styles.backBtn}>
+            <ArrowLeft size={20} color="#FFFFFF" />
+          </SpringPressable>
+          <View style={styles.avatarWrap}>
+            <View style={styles.avatar}>
+              <Text style={styles.avatarText}>{initials}</Text>
+            </View>
+            <View style={styles.onlineDot} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.roomTitle} numberOfLines={1}>
+              {room.title}
+            </Text>
+            <Text style={styles.statusText}>Online</Text>
+          </View>
+        </View>
+
+        <View style={styles.headerRightTab}>
+          <SpringPressable style={styles.actionIcon}>
+            <Video size={19} color={PawlyColors.inkDark} />
+          </SpringPressable>
+          <SpringPressable style={styles.actionIcon}>
+            <Phone size={18} color={PawlyColors.inkDark} />
+          </SpringPressable>
+        </View>
+      </View>
+
+      {/* Message Bubbles */}
+      <ScrollView
+        contentContainerStyle={styles.messagesWrap}
+        showsVerticalScrollIndicator={false}
+      >
         {messages.map((msg) => (
           <View
             key={msg.id}
@@ -66,56 +88,35 @@ export default function ChatRoomScreen() {
               msg.isMe ? styles.bubbleMe : styles.bubbleOther,
             ]}
           >
-            {!msg.isMe && <Text style={styles.sender}>{msg.senderName}</Text>}
-            <Text style={[styles.msgText, msg.isMe && { color: '#FFFFFF' }]}>
+            <Text style={[styles.msgText, msg.isMe ? styles.msgTextMe : styles.msgTextOther]}>
               {msg.text}
-            </Text>
-            {msg.richCard && (
-              <View style={[styles.richCard, PawlyShadow.card]}>
-                <Stethoscope size={18} color={PawlyColors.primary} />
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.richTitle}>{msg.richCard.title}</Text>
-                  <Text style={styles.richSub}>{msg.richCard.subtitle}</Text>
-                </View>
-              </View>
-            )}
-            <Text style={[styles.time, msg.isMe && { color: '#FFE8D6' }]}>
-              {msg.timestamp}
             </Text>
           </View>
         ))}
       </ScrollView>
 
-      <View style={styles.quickCardsRow}>
-        <SpringPressable
-          style={styles.quickChip}
-          onPress={() => handleSendRichCard('vet-connect')}
-        >
-          <Stethoscope size={13} color={PawlyColors.primary} />
-          <Text style={styles.quickChipText}>+ Vet Connect Card</Text>
-        </SpringPressable>
-        <SpringPressable
-          style={styles.quickChip}
-          onPress={() => handleSendRichCard('guest-care')}
-        >
-          <Sparkles size={13} color={PawlyColors.petAccents.mit} />
-          <Text style={[styles.quickChipText, { color: PawlyColors.petAccents.mit }]}>
-            + Guest Care Card
-          </Text>
-        </SpringPressable>
-      </View>
+      {/* Bottom White Floating Input Pill + White Send Circle */}
+      <View
+        style={[
+          styles.inputRow,
+          { paddingBottom: Math.max(insets.bottom, 14) + 4 },
+        ]}
+      >
+        <View style={styles.inputPill}>
+          <Mic size={18} color={PawlyColors.neutral50} />
+          <TextInput
+            value={draft}
+            onChangeText={setDraft}
+            placeholder="Message..."
+            placeholderTextColor={PawlyColors.neutral50}
+            style={styles.input}
+            onSubmitEditing={handleSend}
+          />
+          <Paperclip size={18} color={PawlyColors.neutral50} />
+        </View>
 
-      <View style={styles.inputBar}>
-        <TextInput
-          value={draft}
-          onChangeText={setDraft}
-          placeholder="Message..."
-          placeholderTextColor={PawlyColors.textMuted}
-          style={styles.input}
-          onSubmitEditing={handleSend}
-        />
-        <SpringPressable style={styles.sendBtn} onPress={handleSend}>
-          <Send size={18} color="#FFFFFF" />
+        <SpringPressable style={styles.sendCircle} onPress={handleSend}>
+          <Send size={18} color={PawlyColors.primary} />
         </SpringPressable>
       </View>
     </KeyboardAvoidingView>
@@ -123,84 +124,115 @@ export default function ChatRoomScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: PawlyColors.background },
-  messagesWrap: { padding: PawlySpacing.lg, gap: 10, paddingBottom: 20 },
-  bubble: {
-    maxWidth: '82%',
-    padding: 12,
-    borderRadius: 18,
-    gap: 4,
+  screen: { flex: 1, backgroundColor: PawlyColors.primary },
+  header: {
+    paddingLeft: PawlySpacing.md,
+    paddingBottom: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
   },
-  bubbleMe: {
-    alignSelf: 'flex-end',
-    backgroundColor: PawlyColors.primary,
-    borderBottomRightRadius: 4,
+  headerLeft: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  backBtn: {
+    width: 34,
+    height: 34,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarWrap: { position: 'relative' },
+  avatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255,255,255,0.28)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarText: { fontSize: 14, fontWeight: '700', color: '#FFFFFF' },
+  onlineDot: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: '#2B8A3E',
+    borderWidth: 2,
+    borderColor: PawlyColors.primary,
+  },
+  roomTitle: { fontSize: 16, fontWeight: '700', color: '#FFFFFF' },
+  statusText: { fontSize: 11.5, color: 'rgba(255,255,255,0.85)' },
+  headerRightTab: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#FFFFFF',
+    paddingLeft: 14,
+    paddingRight: 16,
+    paddingVertical: 10,
+    borderTopLeftRadius: 24,
+    borderBottomLeftRadius: 24,
+  },
+  actionIcon: {
+    width: 32,
+    height: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  messagesWrap: {
+    paddingHorizontal: PawlySpacing.lg,
+    paddingTop: 10,
+    paddingBottom: 20,
+    gap: 10,
+  },
+  bubble: {
+    maxWidth: '78%',
+    paddingHorizontal: 16,
+    paddingVertical: 11,
+    borderRadius: 18,
   },
   bubbleOther: {
     alignSelf: 'flex-start',
-    backgroundColor: PawlyColors.surface,
-    borderWidth: 1,
-    borderColor: PawlyColors.border,
+    backgroundColor: 'rgba(255, 255, 255, 0.24)',
     borderBottomLeftRadius: 4,
   },
-  sender: { fontSize: 11.5, fontWeight: '800', color: PawlyColors.primary },
-  msgText: { fontSize: 14.5, lineHeight: 20, color: PawlyColors.textPrimary },
-  richCard: {
+  bubbleMe: {
+    alignSelf: 'flex-end',
+    backgroundColor: '#FFFFFF',
+    borderBottomRightRadius: 4,
+  },
+  msgText: { fontSize: 14.5, lineHeight: 20 },
+  msgTextOther: { color: '#FFFFFF', fontWeight: '500' },
+  msgTextMe: { color: PawlyColors.inkDark, fontWeight: '500' },
+  inputRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: PawlyColors.background,
-    borderRadius: 12,
-    padding: 10,
-    marginTop: 4,
-  },
-  richTitle: { fontSize: 13, fontWeight: '800', color: PawlyColors.textPrimary },
-  richSub: { fontSize: 11.5, color: PawlyColors.textSecondary },
-  time: { fontSize: 10.5, color: PawlyColors.textMuted, alignSelf: 'flex-end' },
-  quickCardsRow: {
-    flexDirection: 'row',
-    gap: 8,
     paddingHorizontal: PawlySpacing.lg,
-    paddingBottom: 8,
+    paddingTop: 8,
   },
-  quickChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 11,
-    paddingVertical: 6,
-    borderRadius: PawlyRadius.pill,
-    backgroundColor: PawlyColors.surface,
-    borderWidth: 1,
-    borderColor: PawlyColors.border,
-  },
-  quickChipText: { fontSize: 12, fontWeight: '700', color: PawlyColors.primary },
-  inputBar: {
+  inputPill: {
+    flex: 1,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: '#FFFFFF',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    padding: PawlySpacing.md,
-    paddingBottom: Platform.OS === 'ios' ? 28 : 14,
-    backgroundColor: PawlyColors.surface,
-    borderTopWidth: 1,
-    borderColor: PawlyColors.border,
+    paddingHorizontal: 14,
   },
-  input: {
-    flex: 1,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: PawlyColors.background,
-    borderWidth: 1,
-    borderColor: PawlyColors.border,
-    paddingHorizontal: 16,
-    fontSize: 14.5,
-    color: PawlyColors.textPrimary,
-  },
-  sendBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: PawlyColors.primary,
+  input: { flex: 1, fontSize: 14.5, color: PawlyColors.inkDark },
+  sendCircle: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
   },

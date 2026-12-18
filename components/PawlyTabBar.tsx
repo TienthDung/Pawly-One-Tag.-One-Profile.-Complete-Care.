@@ -6,10 +6,10 @@ import {
   Platform,
   Pressable,
   StyleSheet,
+  Text,
   View,
 } from 'react-native';
 import type { Tabs } from 'expo-router';
-import { BlurView } from 'expo-blur';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -25,41 +25,38 @@ import {
   ShieldAlert,
   UserRound,
 } from 'lucide-react-native';
-import { PawlyColors } from '@/constants/theme';
+import { PawlyColors, PawlyShadow } from '@/constants/theme';
 import { usePetStore } from '@/store/usePetStore';
 
 type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
 
-const TAB_CONFIG: Record<string, { label: string; Icon: typeof Home }> = {
-  home: { label: 'Today', Icon: Home },
-  health: { label: 'Health', Icon: HeartPulse },
+const MAIN_TAB_CONFIG: Record<string, { label: string; Icon: typeof Home }> = {
+  home: { label: 'Home', Icon: Home },
   care: { label: 'Care', Icon: CalendarHeart },
+  health: { label: 'Health', Icon: HeartPulse },
   safety: { label: 'Safety', Icon: ShieldAlert },
-  profile: { label: 'Profile', Icon: UserRound },
 };
 
 const BAR_HEIGHT = 64;
-const PILL_HEIGHT = 46;
-const HORIZONTAL_PADDING = 8;
+const INNER_PADDING = 5;
+const INACTIVE_COLOR = '#68676B';
 
 interface TabItemProps {
-  routeName: string;
+  label: string;
+  Icon: typeof Home;
   isFocused: boolean;
   showLostDot: boolean;
   onPress: () => void;
 }
 
-function TabItem({ routeName, isFocused, showLostDot, onPress }: TabItemProps) {
-  const cfg = TAB_CONFIG[routeName] ?? { label: routeName, Icon: Home };
-  const Icon = cfg.Icon;
-
-  const scale = useSharedValue(isFocused ? 1.06 : 1);
+function TabItem({ label, Icon, isFocused, showLostDot, onPress }: TabItemProps) {
+  const scale = useSharedValue(isFocused ? 1.04 : 1);
   const dotPulse = useSharedValue(1);
 
   useEffect(() => {
-    scale.value = withSpring(isFocused ? 1.06 : 1, {
+    scale.value = withSpring(isFocused ? 1.04 : 1, {
       damping: 16,
-      stiffness: 220,
+      stiffness: 240,
     });
   }, [isFocused, scale]);
 
@@ -92,111 +89,140 @@ function TabItem({ routeName, isFocused, showLostDot, onPress }: TabItemProps) {
       style={styles.tabButton}
       accessibilityRole="tab"
       accessibilityState={{ selected: isFocused }}
-      accessibilityLabel={cfg.label}
+      accessibilityLabel={label}
     >
       <Animated.View style={[styles.iconWrap, iconAnimatedStyle]}>
         <Icon
           size={20}
-          color={isFocused ? '#FFFFFF' : PawlyColors.textSecondary}
-          strokeWidth={isFocused ? 2.2 : 1.85}
+          color={isFocused ? '#FFFFFF' : INACTIVE_COLOR}
+          fill={isFocused ? '#FFFFFF' : 'none'}
+          strokeWidth={isFocused ? 2 : 1.85}
         />
         {showLostDot && !isFocused && (
           <Animated.View style={[styles.lostDot, dotAnimatedStyle]} />
         )}
       </Animated.View>
-      <Animated.Text
+      <Text
         style={[
           styles.tabLabel,
           isFocused && styles.tabLabelActive,
         ]}
         numberOfLines={1}
       >
-        {cfg.label}
-      </Animated.Text>
+        {label}
+      </Text>
     </Pressable>
   );
 }
 
 /**
- * Clean floating pill bottom bar inspired by reference UIs (Images 1, 2, 3)
- * with spring-animated sliding capsule indicator (#041 motion).
+ * Navigation Bar:
+ * - Active tab: solid orange pill (#F59245) with filled white icon & white label
+ * - Inactive tabs: muted dark gray-black (#68676B)
+ * - Separate circular Profile button on the right
  */
 export function PawlyTabBar({ state, navigateToTab, emitter }: TabBarProps) {
   const anyLost = usePetStore((s) => s.pets.some((p) => p.lostMode && !p.archived));
-  const [barWidth, setBarWidth] = useState(0);
+  const [pillWidth, setPillWidth] = useState(0);
 
-  const visibleRoutes = state.routes.filter((r) => Boolean(TAB_CONFIG[r.name]));
-  const activeIndex = Math.max(
-    0,
-    visibleRoutes.findIndex((r) => r.key === state.routes[state.index]?.key)
-  );
+  const activeRouteKey = state.routes[state.index]?.key;
+  const mainRoutes = state.routes.filter((r) => Boolean(MAIN_TAB_CONFIG[r.name]));
+  const profileRoute = state.routes.find((r) => r.name === 'profile');
 
-  const innerWidth = Math.max(0, barWidth - HORIZONTAL_PADDING * 2);
-  const slotWidth = visibleRoutes.length > 0 ? innerWidth / visibleRoutes.length : 0;
-  const pillWidth = Math.max(54, slotWidth - 6);
-  const pillTargetX =
-    HORIZONTAL_PADDING + activeIndex * slotWidth + (slotWidth - pillWidth) / 2;
+  const activeMainIndex = mainRoutes.findIndex((r) => r.key === activeRouteKey);
+  const isProfileActive = profileRoute?.key === activeRouteKey;
 
-  const pillX = useSharedValue(0);
+  const innerWidth = Math.max(0, pillWidth - INNER_PADDING * 2);
+  const slotWidth = mainRoutes.length > 0 ? innerWidth / mainRoutes.length : 0;
+  const lensTargetX = INNER_PADDING + Math.max(0, activeMainIndex) * slotWidth;
+
+  const lensX = useSharedValue(0);
+  const lensOpacity = useSharedValue(activeMainIndex >= 0 ? 1 : 0);
 
   useEffect(() => {
-    if (slotWidth > 0) {
-      pillX.value = withSpring(pillTargetX, {
+    if (slotWidth > 0 && activeMainIndex >= 0) {
+      lensX.value = withSpring(lensTargetX, {
         damping: 18,
-        stiffness: 210,
+        stiffness: 220,
         mass: 0.85,
       });
     }
-  }, [pillTargetX, slotWidth, pillX]);
+    lensOpacity.value = withTiming(activeMainIndex >= 0 ? 1 : 0, { duration: 160 });
+  }, [activeMainIndex, lensTargetX, slotWidth, lensX, lensOpacity]);
 
-  const pillStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: pillX.value }],
-    width: pillWidth,
+  const lensStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: lensX.value }],
+    width: slotWidth,
+    opacity: lensOpacity.value,
   }));
 
   const handleLayout = (e: LayoutChangeEvent) => {
-    setBarWidth(e.nativeEvent.layout.width);
+    setPillWidth(e.nativeEvent.layout.width);
+  };
+
+  const handlePressRoute = (routeKey: string, isFocused: boolean) => {
+    const event = emitter.emit({
+      type: 'tabPress',
+      target: routeKey,
+      canPreventDefault: true,
+    });
+    if (!isFocused && !event.defaultPrevented) {
+      navigateToTab(routeKey);
+    }
   };
 
   return (
     <View pointerEvents="box-none" style={styles.outerWrap}>
-      <View style={styles.barContainer} onLayout={handleLayout}>
-        <View style={styles.glassShell}>
-          {Platform.OS !== 'web' ? (
-            <BlurView intensity={45} tint="light" style={StyleSheet.absoluteFill} />
-          ) : null}
-          <View style={styles.glassTint} />
+      <View style={styles.dockRow}>
+        {/* Main 4-tab Pill */}
+        <View style={[styles.barContainer, PawlyShadow.card]} onLayout={handleLayout}>
+          {slotWidth > 0 && (
+            <Animated.View style={[styles.activePill, lensStyle]} pointerEvents="none" />
+          )}
+
+          <View style={styles.tabsRow}>
+            {mainRoutes.map((route, idx) => {
+              const cfg = MAIN_TAB_CONFIG[route.name] ?? {
+                label: route.name,
+                Icon: Home,
+              };
+              const isFocused = idx === activeMainIndex;
+
+              return (
+                <TabItem
+                  key={route.key}
+                  label={cfg.label}
+                  Icon={cfg.Icon}
+                  isFocused={isFocused}
+                  showLostDot={route.name === 'safety' && anyLost}
+                  onPress={() => handlePressRoute(route.key, isFocused)}
+                />
+              );
+            })}
+          </View>
         </View>
 
-        {slotWidth > 0 && (
-          <Animated.View style={[styles.activeCapsule, pillStyle]} pointerEvents="none" />
+        {/* Separate Circular Profile Button */}
+        {profileRoute && (
+          <Pressable
+            onPress={() => handlePressRoute(profileRoute.key, isProfileActive)}
+            style={[
+              styles.profileOrb,
+              PawlyShadow.card,
+              isProfileActive && styles.profileOrbActive,
+            ]}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: isProfileActive }}
+            accessibilityLabel="Profile"
+          >
+            <UserRound
+              size={22}
+              color={isProfileActive ? '#FFFFFF' : INACTIVE_COLOR}
+              fill={isProfileActive ? '#FFFFFF' : 'none'}
+              strokeWidth={isProfileActive ? 2 : 1.85}
+            />
+          </Pressable>
         )}
-
-        <View style={styles.tabsRow}>
-          {visibleRoutes.map((route, idx) => {
-            const isFocused = idx === activeIndex;
-            const onPress = () => {
-              const event = emitter.emit({
-                type: 'tabPress',
-                target: route.key,
-                canPreventDefault: true,
-              });
-              if (!isFocused && !event.defaultPrevented) {
-                navigateToTab(route.key);
-              }
-            };
-
-            return (
-              <TabItem
-                key={route.key}
-                routeName={route.name}
-                isFocused={isFocused}
-                showLostDot={route.name === 'safety' && anyLost}
-                onPress={onPress}
-              />
-            );
-          })}
-        </View>
       </View>
     </View>
   );
@@ -210,57 +236,36 @@ const styles = StyleSheet.create({
     bottom: Platform.OS === 'ios' ? 20 : 14,
     alignItems: 'center',
   },
-  barContainer: {
+  dockRow: {
     width: '100%',
     maxWidth: 440,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  barContainer: {
+    flex: 1,
     height: BAR_HEIGHT,
+    borderRadius: 32,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: PawlyColors.neutral30,
+    overflow: 'hidden',
     position: 'relative',
     justifyContent: 'center',
   },
-  glassShell: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    borderRadius: 32,
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: PawlyColors.border,
-    ...Platform.select({
-      web: {
-        backdropFilter: 'blur(18px)',
-        boxShadow: '0px 12px 30px rgba(30, 27, 24, 0.09)',
-      } as object,
-      default: {
-        shadowColor: '#1E1B18',
-        shadowOffset: { width: 0, height: 8 },
-        shadowOpacity: 0.09,
-        shadowRadius: 18,
-        elevation: 6,
-      },
-    }),
-  },
-  glassTint: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    backgroundColor: 'rgba(255, 255, 255, 0.94)',
-  },
-  activeCapsule: {
+  activePill: {
     position: 'absolute',
     left: 0,
-    top: (BAR_HEIGHT - PILL_HEIGHT) / 2,
-    height: PILL_HEIGHT,
-    borderRadius: 23,
+    top: INNER_PADDING,
+    bottom: INNER_PADDING,
+    borderRadius: 27,
     backgroundColor: PawlyColors.primary,
   },
   tabsRow: {
     flexDirection: 'row',
     height: BAR_HEIGHT,
-    paddingHorizontal: HORIZONTAL_PADDING,
+    paddingHorizontal: INNER_PADDING,
     alignItems: 'center',
   },
   tabButton: {
@@ -268,7 +273,7 @@ const styles = StyleSheet.create({
     height: BAR_HEIGHT,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 2,
+    gap: 3,
   },
   iconWrap: {
     position: 'relative',
@@ -289,11 +294,25 @@ const styles = StyleSheet.create({
   tabLabel: {
     fontSize: 10.5,
     fontWeight: '600',
-    color: PawlyColors.textSecondary,
+    color: INACTIVE_COLOR,
   },
   tabLabelActive: {
     fontWeight: '700',
     color: '#FFFFFF',
+  },
+  profileOrb: {
+    width: BAR_HEIGHT,
+    height: BAR_HEIGHT,
+    borderRadius: BAR_HEIGHT / 2,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: PawlyColors.neutral30,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  profileOrbActive: {
+    backgroundColor: PawlyColors.primary,
+    borderColor: PawlyColors.primary,
   },
 });
 
