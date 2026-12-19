@@ -184,7 +184,7 @@ export function SlidingPillTabs<T extends string>({
       style={[
         styles.pillContainer,
         {
-          backgroundColor: palette.surfaceMuted,
+          backgroundColor: isDark ? palette.surface : '#FFFFFF',
           borderColor: palette.border,
         },
         style,

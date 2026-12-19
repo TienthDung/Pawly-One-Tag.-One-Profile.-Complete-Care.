@@ -136,8 +136,13 @@ function CareTaskFormBody() {
   const [category, setCategory] = useState<CareTask['category']>(
     existingTask?.category ?? 'feeding'
   );
-  const [priority, setPriority] = useState<TaskPriority>(
-    existingTask?.priority ?? 'normal'
+  const normalizePriority = (p?: TaskPriority): 'high' | 'medium' | 'low' => {
+    if (p === 'high' || p === 'urgent') return 'high';
+    if (p === 'low') return 'low';
+    return 'medium';
+  };
+  const [priority, setPriority] = useState<'high' | 'medium' | 'low'>(
+    normalizePriority(existingTask?.priority)
   );
   const [timeSlot, setTimeSlot] = useState(existingTask?.timeSlot ?? '18:30');
   const [durationLabel, setDurationLabel] = useState(
@@ -366,8 +371,9 @@ function CareTaskFormBody() {
             </Text>
             <SlidingPillTabs
               options={[
-                { key: 'normal', label: 'Normal' },
-                { key: 'urgent', label: 'Urgent' },
+                { key: 'low', label: 'Low' },
+                { key: 'medium', label: 'Medium' },
+                { key: 'high', label: 'High' },
               ]}
               value={priority}
               onChange={setPriority}

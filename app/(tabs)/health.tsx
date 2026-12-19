@@ -4,15 +4,11 @@ import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Activity,
-  AlertCircle,
-  CheckCircle2,
   FilePlus2,
   Pill,
   Scale,
-  ShieldCheck,
   Stethoscope,
   Syringe,
-  UserCheck,
 } from 'lucide-react-native';
 import { PetContextBar } from '@/components/PetContextBar';
 import { PetAvatar } from '@/components/PetAvatar';
@@ -23,7 +19,6 @@ import {
   IOSListRow,
   PillButton,
   ResponsiveContainer,
-  StatusBadge,
 } from '@/components/ui/PawlyPrimitives';
 import { PawlyEmptyState } from '@/components/ui/PawlyEmptyState';
 import {
@@ -235,7 +230,6 @@ export default function HealthTabScreen() {
               <InsetGroupedSection title="Medical Records">
                 {filteredRecords.map((rec, idx) => {
                   const pet = activePets.find((p) => p.id === rec.petId);
-                  const isVet = rec.verification === 'vet-verified';
                   return (
                     <IOSListRow
                       key={rec.id}
@@ -254,25 +248,6 @@ export default function HealthTabScreen() {
                       }
                       title={rec.title}
                       subtitle={`${pet?.name ?? 'Pet'} • ${rec.date}`}
-                      trailing={
-                        <StatusBadge
-                          tone={isVet ? 'success' : 'neutral'}
-                          label={isVet ? 'Verified' : 'Owner'}
-                          icon={
-                            isVet ? (
-                              <ShieldCheck
-                                size={12}
-                                color={palette.vetVerifiedText}
-                              />
-                            ) : (
-                              <UserCheck
-                                size={12}
-                                color={palette.textSecondary}
-                              />
-                            )
-                          }
-                        />
-                      }
                       showChevron
                       showSeparator={idx < filteredRecords.length - 1}
                       onPress={() => setActiveRecord(rec)}

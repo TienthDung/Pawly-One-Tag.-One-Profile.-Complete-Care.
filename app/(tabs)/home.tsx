@@ -190,7 +190,7 @@ function ChecklistCard({
       bordered={false}
       contentStyle={styles.checklistCardInner}
     >
-      {/* Top Row: Time & Title stacked closely on left | Overlapping Pet Avatars on right */}
+      {/* Top Row: Time & Title stacked closely on left | Circular Orange ↗ Action on top-right */}
       <DropletPressable
         onPress={onOpenCheckIn}
         onLongPress={onOpenCheckIn}
@@ -210,6 +210,55 @@ function ChecklistCard({
           >
             {task.title}
           </Text>
+        </View>
+
+        <DropletPressable
+          onPress={() => {
+            triggerHaptic('light');
+            onOpenCheckIn();
+          }}
+          onLongPress={onOpenCheckIn}
+          scaleTo={0.9}
+          style={styles.arrowCircle}
+          accessibilityLabel={`Check in ${task.title}`}
+        >
+          <ArrowUpRight size={16} color="#FFFFFF" strokeWidth={2.4} />
+        </DropletPressable>
+      </DropletPressable>
+
+      {/* Bottom Row: Equal-sized Date & Duration Pills | Overlapping Pet Avatars on bottom-right */}
+      <View style={styles.cardBottomRow}>
+        <View style={styles.pillsRow}>
+          <DropletPressable
+            onPress={() => {
+              triggerHaptic(allDone ? 'light' : 'success');
+              onQuickToggleAll();
+            }}
+            onLongPress={onQuickToggleAll}
+            scaleTo={0.93}
+            style={[
+              styles.equalPill,
+              styles.primaryPill,
+              allDone && { backgroundColor: palette.vetVerifiedText },
+            ]}
+          >
+            <Text style={styles.primaryPillText}>
+              {allDone ? 'Done ✓' : dateLabel}
+            </Text>
+          </DropletPressable>
+
+          {task.durationLabel ? (
+            <View
+              style={[
+                styles.equalPill,
+                { backgroundColor: palette.surfaceWarm },
+              ]}
+            >
+              <Text style={[styles.softPillText, { color: palette.textSecondary }]}>
+                {task.durationLabel}
+              </Text>
+            </View>
+          ) : null}
         </View>
 
         <View style={styles.overlapAvatars}>
@@ -248,55 +297,6 @@ function ChecklistCard({
             </View>
           )}
         </View>
-      </DropletPressable>
-
-      {/* Bottom Row: Equal-sized Date & Duration Pills | Circular Orange ↗ Action */}
-      <View style={styles.cardBottomRow}>
-        <View style={styles.pillsRow}>
-          <DropletPressable
-            onPress={() => {
-              triggerHaptic(allDone ? 'light' : 'success');
-              onQuickToggleAll();
-            }}
-            onLongPress={onQuickToggleAll}
-            scaleTo={0.93}
-            style={[
-              styles.equalPill,
-              styles.primaryPill,
-              allDone && { backgroundColor: palette.vetVerifiedText },
-            ]}
-          >
-            <Text style={styles.primaryPillText}>
-              {allDone ? 'Done ✓' : dateLabel}
-            </Text>
-          </DropletPressable>
-
-          {task.durationLabel ? (
-            <View
-              style={[
-                styles.equalPill,
-                { backgroundColor: palette.surfaceWarm },
-              ]}
-            >
-              <Text style={[styles.softPillText, { color: palette.textSecondary }]}>
-                {task.durationLabel}
-              </Text>
-            </View>
-          ) : null}
-        </View>
-
-        <DropletPressable
-          onPress={() => {
-            triggerHaptic('light');
-            onOpenCheckIn();
-          }}
-          onLongPress={onOpenCheckIn}
-          scaleTo={0.9}
-          style={styles.arrowCircle}
-          accessibilityLabel={`Check in ${task.title}`}
-        >
-          <ArrowUpRight size={16} color="#FFFFFF" strokeWidth={2.4} />
-        </DropletPressable>
       </View>
     </GlassSurface>
   );
@@ -596,6 +596,7 @@ export default function HomeTabScreen() {
       <SwipeableTaskRow
         key={task.id}
         onDelete={() => handleDeleteTask(task)}
+        onComplete={() => toggleCareTaskAllPets(task.id, taskScopedIds)}
         dropletColor={palette.surface}
       >
         <ChecklistCard

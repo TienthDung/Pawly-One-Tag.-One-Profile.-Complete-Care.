@@ -1,5 +1,12 @@
-import React, { useEffect, useState } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useRef, useState, type ComponentRef } from 'react';
+import {
+  Modal,
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import Animated, {
   Easing,
   FadeIn,
@@ -10,9 +17,9 @@ import Animated, {
 import {
   Calendar,
   Check,
-  CornerUpRight,
-  Flag,
-  Paperclip,
+  MoreHorizontal,
+  Pencil,
+  Trash2,
 } from 'lucide-react-native';
 import { PetAvatar } from '@/components/PetAvatar';
 import { formatShortDateHeader } from '@/components/CareCalendarPanel';
@@ -20,10 +27,12 @@ import { SpringPressable } from '@/components/MotionPrimitives';
 import {
   getPawlyPalette,
   PawlyColors,
+  PawlyLayout,
   PawlyRadius,
   PawlyShadow,
 } from '@/constants/theme';
 import { CareTask, PetProfile, usePetStore } from '@/store/usePetStore';
+import { triggerHaptic } from '@/utils/haptics';
 
 function formatTime12h(timeSlot: string): string {
   const match = timeSlot.trim().match(/^(\d{1,2}):(\d{2})$/);
@@ -35,18 +44,29 @@ function formatTime12h(timeSlot: string): string {
   return `${String(h12).padStart(2, '0')}:${m} ${suffix}`;
 }
 
+function getPriorityLabel(priority?: CareTask['priority']): 'High' | 'Medium' | 'Low' {
+  if (priority === 'high' || priority === 'urgent') return 'High';
+  if (priority === 'low') return 'Low';
+  return 'Medium';
+}
+
 interface CareTaskCardProps {
   task: CareTask;
   taskPets: PetProfile[];
   onToggleAllPets: () => void;
   onTogglePet: (petId: string) => void;
   onEditTask: () => void;
+  onDeleteTask?: () => void;
 }
 
+const MENU_WIDTH = 196;
+
 /**
- * Clean reference-inspired Care Task Card:
- * White priority/status pill badge, top-right large completion circle,
- * bold title, date-time line, overlapping pet footer + expandable portion checklist.
+ * Care Task Card (Schedule):
+ * - Ticket badge: High / Medium / Low (or Done) without icons
+ * - Top-right 3-dot button opening an iOS-style UIMenu popover (Mark as Done, Edit, Delete)
+ * - Tap card to expand/collapse per-pet checklist (Bo, Soc, ...)
+ * - Clean footer showing only count (e.g. 0/2)
  */
 export function CareTaskCard({
   task,
@@ -54,32 +74,34 @@ export function CareTaskCard({
   onToggleAllPets,
   onTogglePet,
   onEditTask,
+  onDeleteTask,
 }: CareTaskCardProps) {
   const themeMode = usePetStore((s) => s.settings.themeMode);
   const palette = getPawlyPalette(themeMode);
   const isDark = palette.mode === 'dark';
+  const { width: winW, height: winH } = useWindowDimensions();
 
   const [expanded, setExpanded] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuBtnRef = useRef<ComponentRef<typeof View>>(null);
+  const [anchor, setAnchor] = useState({ x: 0, y: 0, width: 44, height: 44 });
 
   const doneCount = taskPets.filter((p) => Boolean(task.completedByPet[p.id])).length;
   const allDone = taskPets.length > 0 && doneCount === taskPets.length;
-  const isUrgent = (task.priority ?? 'normal') === 'urgent';
+  const priorityLabel = getPriorityLabel(task.priority);
 
   const strikeProgress = useSharedValue(allDone ? 1 : 0);
-  const ringScale = useSharedValue(1);
 
   useEffect(() => {
-    strikeProgress.value = withTiming(allDone ? 1 : 0, { duration: 200 });
-    ringScale.value = withTiming(1, { duration: 150, easing: Easing.out(Easing.cubic) });
-  }, [allDone, strikeProgress, ringScale]);
+    strikeProgress.value = withTiming(allDone ? 1 : 0, {
+      duration: 200,
+      easing: Easing.out(Easing.cubic),
+    });
+  }, [allDone, strikeProgress]);
 
   const strikeStyle = useAnimatedStyle(() => ({
     transform: [{ scaleX: strikeProgress.value }],
     opacity: strikeProgress.value,
-  }));
-
-  const circleAnimStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: ringScale.value }],
   }));
 
   const cardBg = allDone ? palette.surfaceMuted : palette.surface;
@@ -93,6 +115,27 @@ export function CareTaskCard({
       ? `${taskPets[0].name} • ${task.portionNotes[taskPets[0].id] || 'Routine'}`
       : taskPets.map((p) => p.name).join(', ');
 
+  const openIosMenu = () => {
+    triggerHaptic('light');
+    menuBtnRef.current?.measureInWindow((x, y, width, height) => {
+      if (width > 0 && height > 0) {
+        setAnchor({ x, y, width, height });
+      }
+      setMenuOpen(true);
+    });
+  };
+
+  const menuLeft = Math.max(
+    12,
+    Math.min(anchor.x + anchor.width - MENU_WIDTH, winW - MENU_WIDTH - 12)
+  );
+  const prefersBelow = anchor.y + anchor.height + 168 < winH - 24;
+  const menuTop = prefersBelow
+    ? anchor.y + anchor.height + 6
+    : Math.max(24, anchor.y - 160);
+
+  const badgeTextColor = palette.textPrimary;
+
   return (
     <View
       style={[
@@ -103,7 +146,7 @@ export function CareTaskCard({
         },
       ]}
     >
-      {/* Top Row: Floating White Pill Badge + Large Circular Checkbox */}
+      {/* Top Row: Text-only Priority Ticket (High/Medium/Low) + 3-dot Menu */}
       <View style={styles.topRow}>
         <SpringPressable
           onPress={() => setExpanded((e) => !e)}
@@ -113,80 +156,34 @@ export function CareTaskCard({
           <View
             style={[
               styles.priorityPill,
-              PawlyShadow.card,
               {
-                backgroundColor: isDark && !isUrgent && !allDone ? palette.surfaceMuted : '#FFFFFF',
-                borderColor: isDark ? 'transparent' : PawlyColors.neutral30,
+                backgroundColor: isDark ? palette.surfaceMuted : '#F2F2F7',
               },
             ]}
           >
-            {allDone ? (
-              <>
-                <Check size={12.5} color={PawlyColors.vetVerifiedText} strokeWidth={2.8} />
-                <Text style={[styles.priorityText, { color: PawlyColors.vetVerifiedText }]}>
-                  Done
-                </Text>
-              </>
-            ) : isUrgent ? (
-              <>
-                <Flag
-                  size={12}
-                  color={PawlyColors.lostBorder}
-                  fill={PawlyColors.lostBorder}
-                />
-                <Text style={[styles.priorityText, { color: PawlyColors.inkDark }]}>
-                  Urgent
-                </Text>
-              </>
-            ) : (
-              <>
-                <Flag
-                  size={12}
-                  color={PawlyColors.primaryPressed}
-                  fill={PawlyColors.primaryPressed}
-                />
-                <Text style={[styles.priorityText, { color: PawlyColors.inkDark }]}>
-                  Normal
-                </Text>
-              </>
-            )}
+            <Text style={[styles.priorityText, { color: badgeTextColor }]}>
+              {allDone ? 'Done' : priorityLabel}
+            </Text>
           </View>
         </SpringPressable>
 
-        {/* Top-right Circular Checkbox Ring */}
-        <SpringPressable
-          onPress={onToggleAllPets}
-          scaleTo={0.86}
-          accessibilityLabel={
-            allDone ? `Unmark ${task.title}` : `Complete ${task.title}`
-          }
-          style={styles.circleHitArea}
-        >
-          <Animated.View
-            style={[
-              styles.checkCircle,
-              circleAnimStyle,
-              allDone
-                ? {
-                    backgroundColor: PawlyColors.vetVerifiedText,
-                    borderColor: PawlyColors.vetVerifiedText,
-                  }
-                : {
-                    borderColor: isUrgent
-                      ? PawlyColors.primaryPressed
-                      : isDark
-                      ? 'rgba(255,255,255,0.65)'
-                      : 'rgba(30,29,32,0.42)',
-                    backgroundColor: 'transparent',
-                  },
+        {/* Top-right 3-dot iOS Menu Trigger */}
+        <View ref={menuBtnRef} collapsable={false}>
+          <Pressable
+            onPress={openIosMenu}
+            accessibilityRole="button"
+            accessibilityLabel={`Actions for ${task.title}`}
+            style={({ pressed }) => [
+              styles.moreBtn,
+              pressed && { opacity: 0.55 },
             ]}
           >
-            {allDone && <Check size={15} color="#FFFFFF" strokeWidth={3} />}
-          </Animated.View>
-        </SpringPressable>
+            <MoreHorizontal size={20} color={palette.textSecondary} strokeWidth={2.2} />
+          </Pressable>
+        </View>
       </View>
 
-      {/* Title & Calendar Date-Time Row */}
+      {/* Title & Calendar Date-Time Row -> Tap to dropdown pet list */}
       <SpringPressable
         onPress={() => setExpanded((e) => !e)}
         scaleTo={0.99}
@@ -220,13 +217,13 @@ export function CareTaskCard({
         </View>
       </SpringPressable>
 
-      {/* Footer Row: Pet Avatars + Names on Left | Share/Edit Arrow & Notes Count on Right */}
-      <View style={styles.footerRow}>
-        <SpringPressable
-          onPress={() => setExpanded((e) => !e)}
-          scaleTo={0.98}
-          style={styles.footerLeft}
-        >
+      {/* Footer Row: Pet Avatars + Names on Left | Plain 0/2 Count on Right */}
+      <SpringPressable
+        onPress={() => setExpanded((e) => !e)}
+        scaleTo={0.99}
+        style={styles.footerRow}
+      >
+        <View style={styles.footerLeft}>
           <View style={styles.avatarStack}>
             {taskPets.slice(0, 3).map((pet, idx) => (
               <View
@@ -255,36 +252,17 @@ export function CareTaskCard({
           >
             {namesSummary}
           </Text>
-        </SpringPressable>
-
-        <View style={styles.footerRight}>
-          <SpringPressable
-            onPress={onEditTask}
-            scaleTo={0.88}
-            style={styles.footerIconBtn}
-            accessibilityLabel={`Edit ${task.title}`}
-          >
-            <CornerUpRight size={16} color={palette.textSecondary} strokeWidth={2} />
-          </SpringPressable>
-
-          <SpringPressable
-            onPress={() => setExpanded((e) => !e)}
-            scaleTo={0.88}
-            style={styles.attachBadgeBtn}
-            accessibilityLabel={`Show ${taskPets.length} pet portions`}
-          >
-            <Paperclip size={14} color={palette.textSecondary} strokeWidth={2} />
-            <Text style={[styles.attachCount, { color: palette.textSecondary }]}>
-              {doneCount}/{taskPets.length}
-            </Text>
-          </SpringPressable>
         </View>
-      </View>
+
+        <Text style={[styles.attachCount, { color: palette.textSecondary }]}>
+          {doneCount}/{taskPets.length}
+        </Text>
+      </SpringPressable>
 
       {/* Expandable Inline Per-Pet Portion Checklist */}
       {expanded && (
         <Animated.View
-          entering={FadeIn.duration(180)}
+          entering={FadeIn.duration(160)}
           style={[styles.expandedBox, { borderTopColor: palette.border }]}
         >
           {taskPets.map((pet) => {
@@ -348,6 +326,96 @@ export function CareTaskCard({
           })}
         </Animated.View>
       )}
+
+      {/* iOS UIMenu Popover (Mark as Done / Edit / Delete) */}
+      <Modal
+        visible={menuOpen}
+        transparent
+        statusBarTranslucent
+        animationType="fade"
+        onRequestClose={() => setMenuOpen(false)}
+      >
+        <View style={styles.menuBackdrop}>
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={() => setMenuOpen(false)}
+            accessibilityLabel="Close actions menu"
+          />
+          <Animated.View
+            entering={FadeIn.duration(120)}
+            style={[
+              styles.iosMenu,
+              PawlyShadow.floating,
+              {
+                left: anchor.width > 0 ? menuLeft : undefined,
+                top: anchor.y > 0 ? menuTop : '30%',
+                backgroundColor: palette.surface,
+                borderColor: palette.border,
+              },
+            ]}
+          >
+            <Pressable
+              onPress={() => {
+                setMenuOpen(false);
+                triggerHaptic(allDone ? 'light' : 'success');
+                onToggleAllPets();
+              }}
+              style={({ pressed }) => [
+                styles.iosMenuItem,
+                pressed && { backgroundColor: palette.surfaceMuted },
+              ]}
+            >
+              <Text style={[styles.iosMenuText, { color: palette.textPrimary }]}>
+                {allDone ? 'Mark as Undone' : 'Mark as Done'}
+              </Text>
+              <Check size={16} color={palette.textPrimary} strokeWidth={2.2} />
+            </Pressable>
+
+            <View style={[styles.iosMenuSep, { backgroundColor: palette.separator }]} />
+
+            <Pressable
+              onPress={() => {
+                setMenuOpen(false);
+                triggerHaptic('selection');
+                onEditTask();
+              }}
+              style={({ pressed }) => [
+                styles.iosMenuItem,
+                pressed && { backgroundColor: palette.surfaceMuted },
+              ]}
+            >
+              <Text style={[styles.iosMenuText, { color: palette.textPrimary }]}>
+                Edit
+              </Text>
+              <Pencil size={15} color={palette.textPrimary} strokeWidth={2} />
+            </Pressable>
+
+            {onDeleteTask ? (
+              <>
+                <View
+                  style={[styles.iosMenuSep, { backgroundColor: palette.separator }]}
+                />
+                <Pressable
+                  onPress={() => {
+                    setMenuOpen(false);
+                    triggerHaptic('medium');
+                    onDeleteTask();
+                  }}
+                  style={({ pressed }) => [
+                    styles.iosMenuItem,
+                    pressed && { backgroundColor: palette.lostBg },
+                  ]}
+                >
+                  <Text style={[styles.iosMenuText, { color: palette.lostText }]}>
+                    Delete
+                  </Text>
+                  <Trash2 size={15} color={palette.lostText} strokeWidth={2} />
+                </Pressable>
+              </>
+            ) : null}
+          </Animated.View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -370,26 +438,19 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
   },
   priorityPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
     paddingHorizontal: 11,
-    paddingVertical: 5.5,
+    paddingVertical: 5,
     borderRadius: 11,
-    borderWidth: 1,
   },
   priorityText: {
     fontSize: 12.5,
-    fontWeight: '700',
+    fontWeight: '400',
   },
-  circleHitArea: {
-    padding: 2,
-  },
-  checkCircle: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    borderWidth: 2,
+  moreBtn: {
+    width: PawlyLayout.minTouchTarget,
+    height: PawlyLayout.minTouchTarget,
+    marginRight: -10,
+    marginVertical: -8,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -449,24 +510,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
   },
-  footerRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  footerIconBtn: {
-    width: 28,
-    height: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  attachBadgeBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingVertical: 4,
-    paddingHorizontal: 2,
-  },
   attachCount: {
     fontSize: 12.5,
     fontWeight: '600',
@@ -502,6 +545,31 @@ const styles = StyleSheet.create({
     borderWidth: 1.8,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  menuBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.14)',
+  },
+  iosMenu: {
+    position: 'absolute',
+    width: MENU_WIDTH,
+    borderRadius: 14,
+    borderWidth: StyleSheet.hairlineWidth,
+    overflow: 'hidden',
+  },
+  iosMenuItem: {
+    minHeight: 46,
+    paddingHorizontal: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  iosMenuText: {
+    fontSize: 15,
+    fontWeight: '500',
+  },
+  iosMenuSep: {
+    height: 0.5,
   },
 });
 

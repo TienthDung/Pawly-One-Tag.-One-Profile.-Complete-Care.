@@ -51,7 +51,13 @@ import {
 } from '@/store/usePetStore';
 
 type CareSegment = 'schedule' | 'family';
-type TaskFilterTab = 'all' | 'urgent' | 'normal' | 'done';
+type TaskFilterTab = 'all' | 'high' | 'medium' | 'low' | 'done';
+
+function resolvePriorityLevel(priority?: CareTask['priority']): 'high' | 'medium' | 'low' {
+  if (priority === 'high' || priority === 'urgent') return 'high';
+  if (priority === 'low') return 'low';
+  return 'medium';
+}
 type ActivitySortKey = 'newest' | 'oldest' | 'pet' | 'caregiver';
 
 const ACTIVITY_SORT_OPTIONS: PawlySelectOption<ActivitySortKey>[] = [
@@ -172,27 +178,30 @@ export default function CareTabScreen() {
     );
   };
 
-  // Summary counts matching the reference filter bar: All / Urgent / Normal / Done
+  // Summary counts matching the Schedule filter bar: All / High / Medium / Low / Done
   const filterCounts = useMemo(() => {
-    let urgent = 0;
-    let normal = 0;
+    let high = 0;
+    let medium = 0;
+    let low = 0;
     let done = 0;
 
     dateScopedTasks.forEach((task) => {
       const finished = isTaskCompletedForScope(task);
       if (finished) {
         done += 1;
-      } else if ((task.priority ?? 'normal') === 'urgent') {
-        urgent += 1;
       } else {
-        normal += 1;
+        const lvl = resolvePriorityLevel(task.priority);
+        if (lvl === 'high') high += 1;
+        else if (lvl === 'low') low += 1;
+        else medium += 1;
       }
     });
 
     return {
       all: dateScopedTasks.length,
-      urgent,
-      normal,
+      high,
+      medium,
+      low,
       done,
     };
   }, [dateScopedTasks, scopedIds]);
@@ -200,19 +209,22 @@ export default function CareTabScreen() {
   const visibleTasks = useMemo(() => {
     const filtered = dateScopedTasks.filter((task) => {
       const finished = isTaskCompletedForScope(task);
+      const lvl = resolvePriorityLevel(task.priority);
       if (filterTab === 'done') return finished;
-      if (filterTab === 'urgent') return !finished && (task.priority ?? 'normal') === 'urgent';
-      if (filterTab === 'normal') return !finished && (task.priority ?? 'normal') === 'normal';
+      if (filterTab === 'high') return !finished && lvl === 'high';
+      if (filterTab === 'medium') return !finished && lvl === 'medium';
+      if (filterTab === 'low') return !finished && lvl === 'low';
       return true;
     });
 
+    const rank = { high: 0, medium: 1, low: 2 } as const;
     return [...filtered].sort((a, b) => {
       const aDone = isTaskCompletedForScope(a) ? 1 : 0;
       const bDone = isTaskCompletedForScope(b) ? 1 : 0;
       if (aDone !== bDone) return aDone - bDone;
-      const aUrg = (a.priority ?? 'normal') === 'urgent' ? 0 : 1;
-      const bUrg = (b.priority ?? 'normal') === 'urgent' ? 0 : 1;
-      if (aUrg !== bUrg) return aUrg - bUrg;
+      const aRank = rank[resolvePriorityLevel(a.priority)];
+      const bRank = rank[resolvePriorityLevel(b.priority)];
+      if (aRank !== bRank) return aRank - bRank;
       return a.timeSlot.localeCompare(b.timeSlot);
     });
   }, [dateScopedTasks, filterTab, scopedIds]);
@@ -334,8 +346,9 @@ export default function CareTabScreen() {
 
   const filterOptions: { key: TaskFilterTab; label: string; count: number }[] = [
     { key: 'all', label: 'All', count: filterCounts.all },
-    { key: 'urgent', label: 'Urgent', count: filterCounts.urgent },
-    { key: 'normal', label: 'Normal', count: filterCounts.normal },
+    { key: 'high', label: 'High', count: filterCounts.high },
+    { key: 'medium', label: 'Medium', count: filterCounts.medium },
+    { key: 'low', label: 'Low', count: filterCounts.low },
     { key: 'done', label: 'Done', count: filterCounts.done },
   ];
 
@@ -415,7 +428,11 @@ export default function CareTabScreen() {
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.filterRow}
+                style={{ marginHorizontal: -PawlySpacing.lg }}
+                contentContainerStyle={[
+                  styles.filterRow,
+                  { paddingHorizontal: PawlySpacing.lg },
+                ]}
               >
                 {filterOptions.map((item) => {
                   const active = filterTab === item.key;
@@ -429,14 +446,16 @@ export default function CareTabScreen() {
                         {
                           backgroundColor: active
                             ? PawlyColors.primary
-                            : palette.surfaceMuted,
+                            : palette.mode === 'dark'
+                            ? palette.surface
+                            : '#FFFFFF',
                         },
                       ]}
                     >
                       <Text
                         style={[
                           styles.filterLabel,
-                          { color: active ? '#FFFFFF' : palette.textSecondary },
+                          { color: active ? '#FFFFFF' : palette.textPrimary },
                           active && { fontWeight: '700' },
                         ]}
                       >
@@ -481,6 +500,7 @@ export default function CareTabScreen() {
                       <StaggerCard key={task.id} index={idx}>
                         <SwipeableTaskRow
                           onDelete={() => handleDeleteTask(task)}
+                          onComplete={() => handleToggleAllTask(task, taskScopedIds)}
                           dropletColor={taskCardBg}
                         >
                           <CareTaskCard
@@ -496,6 +516,7 @@ export default function CareTabScreen() {
                                 params: { taskId: task.id },
                               } as Href)
                             }
+                            onDeleteTask={() => handleDeleteTask(task)}
                           />
                         </SwipeableTaskRow>
                       </StaggerCard>
@@ -1059,7 +1080,7 @@ const styles = StyleSheet.create({
     gap: 6,
     height: 36,
     paddingHorizontal: 14,
-    borderRadius: 12,
+    borderRadius: PawlyRadius.pill,
   },
   filterLabel: {
     fontSize: 13,

@@ -351,19 +351,6 @@ export default function PetDetailScreen() {
                     lostMode={pet.lostMode}
                   />
                 </SpringPressable>
-
-                <SpringPressable
-                  onPress={() => setCustomizeOpen(true)}
-                  style={[
-                    styles.editPillBtn,
-                    { backgroundColor: PawlyColors.primary },
-                  ]}
-                >
-                  <SlidersHorizontal size={14} color="#FFFFFF" />
-                  <Text style={[styles.editPillText, { color: '#FFFFFF' }]}>
-                    Customize
-                  </Text>
-                </SpringPressable>
               </View>
 
               <View style={styles.nameStatusBlock}>
@@ -376,25 +363,16 @@ export default function PetDetailScreen() {
                       styles.statusBadge,
                       {
                         backgroundColor: pet.lostMode
-                          ? palette.lostBg
-                          : palette.vetVerifiedBg,
+                          ? palette.lostBorder
+                          : PawlyColors.vetVerifiedText,
                       },
                     ]}
                   >
-                    <ShieldCheck
-                      size={13}
-                      color={
-                        pet.lostMode ? palette.lostText : palette.vetVerifiedText
-                      }
-                    />
+                    <ShieldCheck size={13} color="#FFFFFF" />
                     <Text
                       style={[
                         styles.statusBadgeText,
-                        {
-                          color: pet.lostMode
-                            ? palette.lostText
-                            : palette.vetVerifiedText,
-                        },
+                        { color: '#FFFFFF' },
                       ]}
                     >
                       {pet.lostMode ? 'Lost' : 'Safe'}
@@ -461,7 +439,6 @@ export default function PetDetailScreen() {
                   { backgroundColor: palette.surface, borderColor: palette.border },
                 ]}
               >
-                <HeartPulse size={18} color={PawlyColors.primaryPressed} />
                 <Text style={[styles.quickActionTitle, { color: palette.textPrimary }]}>
                   Health Record
                 </Text>
@@ -476,7 +453,6 @@ export default function PetDetailScreen() {
                   { backgroundColor: palette.surface, borderColor: palette.border },
                 ]}
               >
-                <Nfc size={18} color={PawlyColors.primaryPressed} />
                 <Text style={[styles.quickActionTitle, { color: palette.textPrimary }]}>
                   Smart Tag
                 </Text>
@@ -498,7 +474,7 @@ export default function PetDetailScreen() {
                 </Text>
 
                 <View style={styles.infoRow}>
-                  <Syringe size={17} color={PawlyColors.primaryPressed} />
+                  <Syringe size={17} color={palette.textPrimary} />
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.infoLabel, { color: palette.textPrimary }]}>
                       {pet.nextVaccineName}
@@ -516,7 +492,7 @@ export default function PetDetailScreen() {
                     { borderTopColor: palette.border },
                   ]}
                 >
-                  <Cpu size={17} color={palette.textSecondary} />
+                  <Cpu size={17} color={palette.textPrimary} />
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.infoLabel, { color: palette.textPrimary }]}>
                       Microchip ID
@@ -574,7 +550,9 @@ export default function PetDetailScreen() {
                     Daily Care ({petTasks.length})
                   </Text>
                   <SpringPressable onPress={() => router.push('/(tabs)/care')}>
-                    <Text style={styles.viewAllLink}>Open Care</Text>
+                    <Text style={[styles.viewAllLink, { color: palette.textSecondary }]}>
+                      Open Care
+                    </Text>
                   </SpringPressable>
                 </View>
 
@@ -590,7 +568,7 @@ export default function PetDetailScreen() {
                         },
                       ]}
                     >
-                      <CalendarClock size={13} color={PawlyColors.primaryPressed} />
+                      <CalendarClock size={13} color={palette.textPrimary} />
                       <Text style={[styles.routineChipText, { color: palette.textPrimary }]}>
                         {task.title} • {task.timeSlot}
                       </Text>

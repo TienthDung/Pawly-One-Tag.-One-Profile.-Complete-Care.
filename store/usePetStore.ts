@@ -27,7 +27,7 @@ export interface PetProfile {
   archived?: boolean;
 }
 
-export type TaskPriority = 'urgent' | 'normal';
+export type TaskPriority = 'high' | 'medium' | 'low' | 'urgent' | 'normal';
 
 export interface CareTask {
   id: string;

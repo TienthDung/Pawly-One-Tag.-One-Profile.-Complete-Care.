@@ -1,7 +1,7 @@
 import { getPawlyPalette, PawlyColors } from '@/constants/theme';
 import { usePetStore } from '@/store/usePetStore';
 import { triggerHaptic } from '@/utils/haptics';
-import { Trash2 } from 'lucide-react-native';
+import { Check, Trash2 } from 'lucide-react-native';
 import React, { useMemo, useRef, useState } from 'react';
 import {
   LayoutChangeEvent,
@@ -113,18 +113,22 @@ function buildDropletPathWorklet(tx: number, w: number, h: number): string {
 interface SwipeableTaskRowProps {
   children: React.ReactNode;
   onDelete: () => void;
+  /** Optional callback for swipe-right "Done" action (if omitted, both sides delete). */
+  onComplete?: () => void;
   disabled?: boolean;
   /** Optional fill color to match the sliding card surface seamlessly. */
   dropletColor?: string;
 }
 
 /**
- * Bidirectional Swipe-to-Delete Task Container with viscous liquid droplet separation.
- * Swipe left or right to pull & detach the red trash droplet; tap the detached icon or swipe past threshold to delete.
+ * Swipeable Task Container with viscous liquid droplet separation.
+ * - Swipe left to pull & detach the red trash droplet (delete)
+ * - Swipe right (when onComplete is provided) to mark the task done
  */
 export function SwipeableTaskRow({
   children,
   onDelete,
+  onComplete,
   disabled = false,
   dropletColor,
 }: SwipeableTaskRowProps) {
@@ -134,6 +138,7 @@ export function SwipeableTaskRow({
   const isWeb = Platform.OS === 'web';
   const [size, setSize] = useState({ width: 340, height: 106 });
   const [revealedSide, setRevealedSide] = useState<'left' | 'right' | null>(null);
+  const [dragDir, setDragDir] = useState<'left' | 'right'>('right');
   const [isDragging, setIsDragging] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -142,6 +147,8 @@ export function SwipeableTaskRow({
   const startOffsetRef = useRef(0);
   const onDeleteRef = useRef(onDelete);
   onDeleteRef.current = onDelete;
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
 
   const translateX = useSharedValue(0);
   const widthSv = useSharedValue(340);
@@ -206,6 +213,24 @@ export function SwipeableTaskRow({
     });
   };
 
+  const fireCompleteCallback = () => {
+    onCompleteRef.current?.();
+  };
+
+  const executeComplete = () => {
+    triggerHaptic('success');
+    setRevealedSide(null);
+    translateX.value = withTiming(
+      0,
+      { duration: 200, easing: Easing.out(Easing.cubic) },
+      (finished) => {
+        if (finished) {
+          runOnJS(fireCompleteCallback)();
+        }
+      }
+    );
+  };
+
   const closeRow = () => {
     setRevealedSide(null);
     translateX.value = withTiming(0, { duration: 180, easing: Easing.out(Easing.cubic) });
@@ -228,6 +253,8 @@ export function SwipeableTaskRow({
           const raw = startOffsetRef.current + g.dx;
           const clamped = Math.max(-165, Math.min(165, raw));
           translateX.value = clamped;
+          const nextDir = clamped < 0 ? 'right' : 'left';
+          setDragDir((prev) => (prev === nextDir ? prev : nextDir));
         },
         onPanResponderRelease: (_evt, g) => {
           setIsDragging(false);
@@ -235,16 +262,20 @@ export function SwipeableTaskRow({
           const absX = Math.abs(tx);
           const dir = tx < 0 ? -1 : 1;
 
-          // Strong flick or deep swipe deletes immediately
+          // Strong flick or deep swipe triggers action immediately
           if (
             absX >= DELETE_SWIPE_DISTANCE ||
             (Math.abs(g.vx) > 0.72 && absX > 56 && Math.sign(g.vx) === dir)
           ) {
-            executeDelete(dir);
+            if (dir > 0 && onCompleteRef.current) {
+              executeComplete();
+            } else {
+              executeDelete(dir);
+            }
             return;
           }
 
-          // Moderate swipe snaps open showing detached trash droplet
+          // Moderate swipe snaps open showing detached action droplet
           if (absX >= 58) {
             const target = dir * REVEAL_REST_OFFSET;
             translateX.value = withTiming(target, {
@@ -379,7 +410,7 @@ export function SwipeableTaskRow({
             </Svg>
           )}
 
-          {/* Borderless Transparent Hit Target carrying the Red Trash Icon */}
+          {/* Borderless Transparent Hit Target carrying Done (right swipe) or Delete (left swipe) */}
           <Animated.View
             style={[
               styles.trashSlot,
@@ -387,21 +418,36 @@ export function SwipeableTaskRow({
               trashIconAnimStyle,
             ]}
           >
-            <Pressable
-              onPress={() => executeDelete(revealedSide === 'left' ? 1 : -1)}
-              style={({ pressed }) => [
-                styles.trashHitCircle,
-                isWeb &&
-                ({
-                  outlineStyle: 'none',
-                } as object),
-                pressed && { transform: [{ scale: 0.9 }], opacity: 0.85 },
-              ]}
-              accessibilityLabel="Delete task"
-              accessibilityRole="button"
-            >
-              <Trash2 size={19} color={PawlyColors.lostBorder} strokeWidth={2.2} />
-            </Pressable>
+            {Boolean(onComplete) && (revealedSide === 'left' || dragDir === 'left') ? (
+              <Pressable
+                onPress={executeComplete}
+                style={({ pressed }) => [
+                  styles.trashHitCircle,
+                  isWeb && ({ outlineStyle: 'none' } as object),
+                  pressed && { transform: [{ scale: 0.9 }], opacity: 0.85 },
+                ]}
+                accessibilityLabel="Mark task as done"
+                accessibilityRole="button"
+              >
+                <Check size={19} color={PawlyColors.vetVerifiedText} strokeWidth={2.6} />
+              </Pressable>
+            ) : (
+              <Pressable
+                onPress={() => executeDelete(revealedSide === 'left' ? 1 : -1)}
+                style={({ pressed }) => [
+                  styles.trashHitCircle,
+                  isWeb &&
+                  ({
+                    outlineStyle: 'none',
+                  } as object),
+                  pressed && { transform: [{ scale: 0.9 }], opacity: 0.85 },
+                ]}
+                accessibilityLabel="Delete task"
+                accessibilityRole="button"
+              >
+                <Trash2 size={19} color={PawlyColors.lostBorder} strokeWidth={2.2} />
+              </Pressable>
+            )}
           </Animated.View>
         </View>
 
