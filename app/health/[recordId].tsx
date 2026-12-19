@@ -19,7 +19,7 @@ export default function HealthRecordDetailScreen() {
       <View style={styles.screen}>
       <ScreenHeader
         title="Medical Record"
-        subtitle={pet ? `${pet.name} • ${record?.category}` : undefined}
+        subtitle={pet?.name}
       />
       <ScrollView contentContainerStyle={styles.content}>
         {record ? (
@@ -51,13 +51,13 @@ export default function HealthRecordDetailScreen() {
             <Text style={styles.title}>{record.title}</Text>
 
             <View style={styles.metaRow}>
-              <Calendar size={15} color={PawlyColors.primary} />
+              <Calendar size={15} color={PawlyColors.textSecondary} />
               <Text style={styles.metaText}>Recorded on {record.date}</Text>
             </View>
 
             {record.clinicName && (
               <View style={styles.metaRow}>
-                <Stethoscope size={15} color={PawlyColors.petAccents.mit} />
+                <Stethoscope size={15} color={PawlyColors.textSecondary} />
                 <Text style={styles.metaText}>
                   {record.clinicName} {record.vetName ? `• ${record.vetName}` : ''}
                 </Text>
@@ -70,9 +70,10 @@ export default function HealthRecordDetailScreen() {
             </View>
 
             {record.nextDueDate && (
-              <View style={styles.dueBanner}>
-                <Text style={styles.dueText}>
-                  Next scheduled follow-up: {record.nextDueDate}
+              <View style={styles.notesBox}>
+                <Text style={styles.notesLabel}>Next Scheduled Follow-up</Text>
+                <Text style={[styles.notesText, { color: PawlyColors.textSecondary }]}>
+                  {record.nextDueDate}
                 </Text>
               </View>
             )}

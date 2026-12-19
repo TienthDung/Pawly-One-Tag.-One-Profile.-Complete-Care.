@@ -32,8 +32,13 @@ export function ScreenHeader({ title, subtitle, rightElement }: ScreenHeaderProp
       ]}
     >
       <StatusBar style={themeMode === 'dark' ? 'light' : 'dark'} />
-      <SpringPressable onPress={() => slideBack()} style={styles.backBtn}>
-        <ArrowLeft size={20} color={palette.textPrimary} />
+      <SpringPressable
+        onPress={() => slideBack()}
+        style={styles.backBtn}
+        accessibilityRole="button"
+        accessibilityLabel="Back"
+      >
+        <ArrowLeft size={21} color={palette.textPrimary} />
       </SpringPressable>
       <View style={styles.titleWrap}>
         <Text style={[styles.title, { color: palette.textPrimary }]} numberOfLines={1}>
@@ -53,22 +58,23 @@ export function ScreenHeader({ title, subtitle, rightElement }: ScreenHeaderProp
 const styles = StyleSheet.create({
   header: {
     paddingHorizontal: PawlySpacing.lg,
-    paddingBottom: 12,
+    paddingBottom: 10,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    borderBottomWidth: 1,
+    gap: 10,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   backBtn: {
-    width: 36,
-    height: 36,
+    width: 44,
+    height: 44,
+    marginLeft: -10,
     alignItems: 'center',
     justifyContent: 'center',
   },
   titleWrap: { flex: 1 },
-  title: { fontSize: 18, fontWeight: '700', letterSpacing: -0.3 },
-  subtitle: { fontSize: 12, marginTop: 1 },
-  rightWrap: { minWidth: 40, alignItems: 'flex-end' },
+  title: { fontSize: 18, fontWeight: '700', letterSpacing: -0.25 },
+  subtitle: { fontSize: 12.5, marginTop: 1 },
+  rightWrap: { minWidth: 44, alignItems: 'flex-end' },
 });
 
 export default ScreenHeader;

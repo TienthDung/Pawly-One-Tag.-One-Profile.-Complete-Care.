@@ -1,13 +1,13 @@
-/* Lucian UX/UI Prompt #044 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#044 */
 import React, { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import Animated, {
+  Easing,
   FadeIn,
   LinearTransition,
   useAnimatedStyle,
   useSharedValue,
-  withSpring,
+  withTiming,
 } from 'react-native-reanimated';
 import {
   AlertTriangle,
@@ -52,10 +52,9 @@ function NotificationAccordionCard({
   const rotation = useSharedValue(isExpanded ? 180 : 0);
 
   useEffect(() => {
-    rotation.value = withSpring(isExpanded ? 180 : 0, {
-      damping: 22,
-      stiffness: 460,
-      mass: 0.45,
+    rotation.value = withTiming(isExpanded ? 180 : 0, {
+      duration: 160,
+      easing: Easing.out(Easing.cubic),
     });
   }, [isExpanded, rotation]);
 
@@ -84,7 +83,7 @@ function NotificationAccordionCard({
       dropletColor={isDark ? 'rgba(32, 32, 40, 0.80)' : 'rgba(255, 255, 255, 0.76)'}
     >
       <Animated.View
-        layout={LinearTransition.springify().damping(28).stiffness(440)}
+        layout={LinearTransition.duration(160)}
       >
         <GlassSurface
           variant="card"

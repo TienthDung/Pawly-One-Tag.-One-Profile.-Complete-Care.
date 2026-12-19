@@ -40,7 +40,7 @@ export function VerifiedRecordSheet({ record, pet, onClose }: VerifiedRecordShee
     >
       <Pressable style={styles.backdrop} onPress={onClose}>
         <Animated.View
-          entering={SlideInDown.springify().damping(20).stiffness(195)}
+          entering={SlideInDown.duration(200)}
           style={[
             styles.sheet,
             PawlyShadow.floating,
@@ -67,9 +67,7 @@ export function VerifiedRecordSheet({ record, pet, onClose }: VerifiedRecordShee
                       {isVet ? 'Vet-verified' : 'Owner-entered'}
                     </Text>
                     {isVet && (
-                      <View
-                        style={[styles.lockChip, { backgroundColor: palette.surfaceMuted }]}
-                      >
+                      <View style={styles.lockChip}>
                         <Lock size={11} color={palette.textSecondary} />
                         <Text style={[styles.lockText, { color: palette.textSecondary }]}>
                           Read-only
@@ -103,11 +101,6 @@ export function VerifiedRecordSheet({ record, pet, onClose }: VerifiedRecordShee
                         </Text>
                       </View>
                     )}
-                    <View
-                      style={[styles.categoryChip, { backgroundColor: palette.primary50 }]}
-                    >
-                      <Text style={styles.categoryText}>{record.category}</Text>
-                    </View>
                   </View>
                 </View>
 
@@ -126,7 +119,7 @@ export function VerifiedRecordSheet({ record, pet, onClose }: VerifiedRecordShee
                     ]}
                   >
                     <View style={styles.infoRow}>
-                      <Calendar size={15} color={PawlyColors.primaryPressed} />
+                      <Calendar size={15} color={palette.textSecondary} />
                       <Text style={[styles.infoLabel, { color: palette.textSecondary }]}>
                         Recorded
                       </Text>
@@ -143,7 +136,7 @@ export function VerifiedRecordSheet({ record, pet, onClose }: VerifiedRecordShee
                           { borderTopColor: palette.border },
                         ]}
                       >
-                        <Stethoscope size={15} color={PawlyColors.primaryPressed} />
+                        <Stethoscope size={15} color={palette.textSecondary} />
                         <Text style={[styles.infoLabel, { color: palette.textSecondary }]}>
                           Clinic
                         </Text>
@@ -165,7 +158,7 @@ export function VerifiedRecordSheet({ record, pet, onClose }: VerifiedRecordShee
                           { borderTopColor: palette.border },
                         ]}
                       >
-                        <Weight size={15} color={PawlyColors.primaryPressed} />
+                        <Weight size={15} color={palette.textSecondary} />
                         <Text style={[styles.infoLabel, { color: palette.textSecondary }]}>
                           Weight
                         </Text>
@@ -196,12 +189,19 @@ export function VerifiedRecordSheet({ record, pet, onClose }: VerifiedRecordShee
                   {Boolean(record.nextDueDate) && (
                     <View
                       style={[
-                        styles.dueBanner,
-                        { backgroundColor: palette.primary50 },
+                        styles.notesCard,
+                        {
+                          backgroundColor:
+                            palette.mode === 'dark' ? palette.surfaceMuted : '#FFFFFF',
+                          borderColor: palette.border,
+                        },
                       ]}
                     >
-                      <Text style={styles.dueText}>
-                        Next scheduled follow-up: {record.nextDueDate}
+                      <Text style={[styles.notesHeader, { color: palette.textSecondary }]}>
+                        Next Scheduled Follow-up
+                      </Text>
+                      <Text style={[styles.notesBody, { color: palette.textSecondary }]}>
+                        {record.nextDueDate}
                       </Text>
                     </View>
                   )}
@@ -253,9 +253,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: PawlyRadius.pill,
   },
   lockText: {
     fontSize: 11,

@@ -272,10 +272,7 @@ export default function ScanQrScreen() {
 
   const showLiveCamera = Boolean(cameraPermission?.granted) && !cameraMountError;
 
-  const glassBlurStyle =
-    Platform.OS === 'web'
-      ? ({ WebkitBackdropFilter: 'blur(14px)', backdropFilter: 'blur(14px)' } as object)
-      : undefined;
+  const glassBlurStyle = undefined;
 
   return (
     <PushScreenSlide>
@@ -539,7 +536,7 @@ export default function ScanQrScreen() {
           <View style={styles.resultBackdrop}>
             <Pressable style={StyleSheet.absoluteFill} onPress={resetScanner} />
             <Animated.View
-              entering={SlideInDown.springify().damping(20).stiffness(195)}
+              entering={SlideInDown.duration(200)}
               style={[
                 styles.resultSheet,
                 PawlyShadow.floating,

@@ -13,9 +13,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   ChevronRight,
-  Cpu,
   Plus,
-  QrCode,
   ShieldCheck,
   SlidersHorizontal,
   Syringe,
@@ -113,11 +111,13 @@ export default function PetHealthDetailScreen() {
               onPress={() => setCustomizeOpen(true)}
               style={[
                 styles.customizeBtn,
-                { backgroundColor: palette.primary50 },
+                { backgroundColor: PawlyColors.primary },
               ]}
             >
-              <SlidersHorizontal size={14} color={PawlyColors.primaryPressed} />
-              <Text style={styles.customizeText}>Customize</Text>
+              <SlidersHorizontal size={14} color="#FFFFFF" />
+              <Text style={[styles.customizeText, { color: '#FFFFFF' }]}>
+                Customize
+              </Text>
             </SpringPressable>
           }
         />
@@ -170,7 +170,6 @@ export default function PetHealthDetailScreen() {
               >
                 <View style={styles.metricCell}>
                   <View style={styles.metricHead}>
-                    <QrCode size={13} color={PawlyColors.primaryPressed} />
                     <Text style={[styles.metricLabel, { color: palette.textSecondary }]}>
                       Smart Tag
                     </Text>
@@ -184,7 +183,6 @@ export default function PetHealthDetailScreen() {
 
                 <View style={styles.metricCell}>
                   <View style={styles.metricHead}>
-                    <Cpu size={13} color={PawlyColors.primaryPressed} />
                     <Text style={[styles.metricLabel, { color: palette.textSecondary }]}>
                       Microchip
                     </Text>
@@ -210,7 +208,7 @@ export default function PetHealthDetailScreen() {
               ]}
             >
               <View style={styles.infoRow}>
-                <Syringe size={17} color={PawlyColors.primaryPressed} />
+                <Syringe size={17} color={palette.textPrimary} />
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.rowTitle, { color: palette.textPrimary }]}>
                     Next Vaccine: {pet.nextVaccineName}
@@ -225,9 +223,9 @@ export default function PetHealthDetailScreen() {
 
               <View style={styles.infoRow}>
                 {pet.allergies.length > 0 ? (
-                  <AlertCircle size={17} color={palette.lostText} />
+                  <AlertCircle size={17} color={palette.textPrimary} />
                 ) : (
-                  <CheckCircle2 size={17} color={palette.vetVerifiedText} />
+                  <CheckCircle2 size={17} color={palette.textPrimary} />
                 )}
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.rowTitle, { color: palette.textPrimary }]}>
@@ -236,12 +234,7 @@ export default function PetHealthDetailScreen() {
                   <Text
                     style={[
                       styles.rowSub,
-                      {
-                        color:
-                          pet.allergies.length > 0
-                            ? palette.lostText
-                            : palette.vetVerifiedText,
-                      },
+                      { color: palette.textSecondary },
                     ]}
                   >
                     {pet.allergies.length > 0

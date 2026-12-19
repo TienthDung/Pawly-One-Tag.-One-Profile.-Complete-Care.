@@ -24,7 +24,6 @@ import Animated, {
   useSharedValue,
   withRepeat,
   withSequence,
-  withSpring,
   withTiming,
 } from 'react-native-reanimated';
 import {
@@ -43,6 +42,7 @@ import {
 import { PetContextBar } from '@/components/PetContextBar';
 import { PetAvatar } from '@/components/PetAvatar';
 import { GlassSurface } from '@/components/GlassSurface';
+import { HomeHeroCarousel } from '@/components/HomeHeroCarousel';
 import { PawlyAmbientBackground } from '@/components/PawlyAmbientBackground';
 import { SwipeableTaskRow } from '@/components/SwipeableTaskRow';
 import { FloatingUndoToast } from '@/components/FloatingUndoToast';
@@ -186,7 +186,7 @@ function ChecklistCard({
   return (
     <GlassSurface
       variant="card"
-      borderRadius={18}
+      borderRadius={14}
       bordered={false}
       contentStyle={styles.checklistCardInner}
     >
@@ -199,8 +199,8 @@ function ChecklistCard({
       >
         <View style={styles.cardTitleGroup}>
           <View style={styles.timeRow}>
-            <Clock size={13.5} color={palette.textSecondary} strokeWidth={2} />
-            <Text style={[styles.timeRangeText, { color: palette.textSecondary }]}>
+            <Clock size={13.5} color={palette.textPrimary} strokeWidth={2} />
+            <Text style={[styles.timeRangeText, { color: palette.textPrimary }]}>
               {task.timeRange ?? task.timeSlot}
             </Text>
           </View>
@@ -335,11 +335,11 @@ function TaskCheckInSheetBody({
               if (finished) runOnJS(onClose)();
             });
           } else {
-            dragY.value = withSpring(0, { damping: 14, stiffness: 260 });
+            dragY.value = withTiming(0, { duration: 160, easing: Easing.out(Easing.cubic) });
           }
         },
         onPanResponderTerminate: () => {
-          dragY.value = withSpring(0, { damping: 14, stiffness: 260 });
+          dragY.value = withTiming(0, { duration: 160, easing: Easing.out(Easing.cubic) });
         },
       }),
     [dragY, onClose]
@@ -596,7 +596,7 @@ export default function HomeTabScreen() {
       <SwipeableTaskRow
         key={task.id}
         onDelete={() => handleDeleteTask(task)}
-        dropletColor={isDark ? 'rgba(32, 32, 40, 0.80)' : 'rgba(255, 255, 255, 0.76)'}
+        dropletColor={palette.surface}
       >
         <ChecklistCard
           task={task}
@@ -615,7 +615,7 @@ export default function HomeTabScreen() {
       <View
         style={[
           styles.screen,
-          { backgroundColor: isDark ? palette.background : '#FFFFFF' },
+          { backgroundColor: palette.background },
         ]}
       >
       {/* Nearly-white backdrop with ultra-light orange ambient spots behind white blur glass */}
@@ -753,62 +753,69 @@ export default function HomeTabScreen() {
             />
           </GlassSurface>
 
-          {/* Featured Blur Glass Hero Frame (long-press triggers haptic + Quick QR Scan) */}
-          <StaggerCard index={0}>
-            <DropletPressable
-              scaleTo={0.985}
-              onLongPress={() => router.push('/safety/scan-qr')}
-            >
-              <GlassSurface
-                variant="card"
-                borderRadius={22}
-                style={lostPets.length > 0 ? styles.heroGlassCardLost : undefined}
-                contentStyle={styles.heroGlassCard}
-              >
-                <View style={styles.heroTop}>
-                  {lostPets.length > 0 ? (
-                    <DropletPressable
-                      onPress={() => router.push('/(tabs)/safety')}
-                      style={styles.safePill}
-                    >
-                      <AlertTriangle size={14} color={PawlyColors.lostText} />
-                      <Text style={styles.lostPillText}>Lost</Text>
-                    </DropletPressable>
-                  ) : (
-                    <View style={styles.safePill}>
-                      <ShieldCheck size={14} color={PawlyColors.vetVerifiedText} />
-                      <Text style={styles.safePillText}>All Tags Protected</Text>
-                    </View>
-                  )}
-                </View>
-
-                <View style={styles.heroMid}>
-                  <View style={styles.flex1}>
-                    <Text style={[styles.heroTitle, { color: palette.textPrimary }]}>
-                      {selectedPetId === 'all'
-                        ? `${scopedPets.length} Pets Synced`
-                        : `${scopedPets[0]?.name}'s Daily Care`}
-                    </Text>
-                    <Text style={[styles.heroSub, { color: palette.textMuted }]}>
-                      {doneChecks} of {totalChecks} routines done ({progressPct}%)
-                    </Text>
-                  </View>
-                  <AnimatedQrScanButton
-                    onPress={() => router.push('/safety/scan-qr')}
-                  />
-                </View>
-
-                <View style={[styles.progressTrack, { backgroundColor: palette.primary50 }]}>
-                  <View
+          {/* Swipeable Hero Carousel: Full-bleed edges with padding between banners */}
+          <StaggerCard index={0} style={{ marginHorizontal: -PawlySpacing.lg }}>
+            <HomeHeroCarousel
+              statusCard={
+                <DropletPressable
+                  scaleTo={0.985}
+                  onLongPress={() => router.push('/safety/scan-qr')}
+                >
+                  <GlassSurface
+                    variant="card"
+                    borderRadius={22}
                     style={[
-                      styles.progressFill,
-                      lostPets.length > 0 && { backgroundColor: PawlyColors.lostBorder },
-                      { width: `${progressPct}%` },
+                      { minHeight: 136, justifyContent: 'center' },
+                      lostPets.length > 0 && styles.heroGlassCardLost,
                     ]}
-                  />
-                </View>
-              </GlassSurface>
-            </DropletPressable>
+                    contentStyle={styles.heroGlassCard}
+                  >
+                    <View style={styles.heroTop}>
+                      {lostPets.length > 0 ? (
+                        <DropletPressable
+                          onPress={() => router.push('/(tabs)/safety')}
+                          style={styles.safePill}
+                        >
+                          <AlertTriangle size={14} color={PawlyColors.lostText} />
+                          <Text style={styles.lostPillText}>Lost</Text>
+                        </DropletPressable>
+                      ) : (
+                        <View style={styles.safePill}>
+                          <ShieldCheck size={14} color={PawlyColors.vetVerifiedText} />
+                          <Text style={styles.safePillText}>Protected</Text>
+                        </View>
+                      )}
+                    </View>
+
+                    <View style={styles.heroMid}>
+                      <View style={styles.flex1}>
+                        <Text style={[styles.heroTitle, { color: palette.textPrimary }]}>
+                          {selectedPetId === 'all'
+                            ? `${scopedPets.length} Pets Synced`
+                            : `${scopedPets[0]?.name}'s Daily Care`}
+                        </Text>
+                        <Text style={[styles.heroSub, { color: palette.textMuted }]}>
+                          {doneChecks} of {totalChecks} routines done ({progressPct}%)
+                        </Text>
+                      </View>
+                      <AnimatedQrScanButton
+                        onPress={() => router.push('/safety/scan-qr')}
+                      />
+                    </View>
+
+                    <View style={[styles.progressTrack, { backgroundColor: palette.primary50 }]}>
+                      <View
+                        style={[
+                          styles.progressFill,
+                          lostPets.length > 0 && { backgroundColor: PawlyColors.lostBorder },
+                          { width: `${progressPct}%` },
+                        ]}
+                      />
+                    </View>
+                  </GlassSurface>
+                </DropletPressable>
+              }
+            />
           </StaggerCard>
         </LinearGradient>
 
@@ -985,7 +992,7 @@ export default function HomeTabScreen() {
               onPress={() => setActiveTask(null)}
             >
               <Animated.View
-                entering={SlideInDown.springify().damping(20).stiffness(200)}
+                entering={SlideInDown.duration(200)}
               >
                 {liveModalTask && (
                   <TaskCheckInSheetBody
@@ -1017,12 +1024,13 @@ export default function HomeTabScreen() {
       <Modal
         visible={!moreOpen && Boolean(liveModalTask)}
         transparent
+        statusBarTranslucent
         animationType="fade"
         onRequestClose={() => setActiveTask(null)}
       >
         <Pressable style={styles.modalBackdrop} onPress={() => setActiveTask(null)}>
           <Animated.View
-            entering={SlideInDown.springify().damping(20).stiffness(200)}
+            entering={SlideInDown.duration(200)}
           >
             {liveModalTask && (
               <TaskCheckInSheetBody

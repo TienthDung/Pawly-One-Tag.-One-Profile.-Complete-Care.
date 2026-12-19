@@ -1,18 +1,26 @@
-import { Link, Stack } from 'expo-router';
-import { StyleSheet } from 'react-native';
-
-import { Text, View } from '@/components/Themed';
+import React from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { router, Stack } from 'expo-router';
+import { PawlyEmptyState } from '@/components/ui/PawlyEmptyState';
+import { getPawlyPalette, PawlyColors } from '@/constants/theme';
+import { usePetStore } from '@/store/usePetStore';
+import { Compass } from 'lucide-react-native';
 
 export default function NotFoundScreen() {
+  const themeMode = usePetStore((s) => s.settings.themeMode);
+  const palette = getPawlyPalette(themeMode);
+
   return (
     <>
-      <Stack.Screen options={{ title: 'Oops!' }} />
-      <View style={styles.container}>
-        <Text style={styles.title}>This screen doesn't exist.</Text>
-
-        <Link href="/" style={styles.link}>
-          <Text style={styles.linkText}>Go to home screen!</Text>
-        </Link>
+      <Stack.Screen options={{ title: 'Not Found' }} />
+      <View style={[styles.container, { backgroundColor: palette.background }]}>
+        <PawlyEmptyState
+          icon={<Compass size={26} color={PawlyColors.primaryPressed} />}
+          title="Page not found"
+          description="This screen is no longer available."
+          actionLabel="Go to Home"
+          onAction={() => router.replace('/(tabs)/home')}
+        />
       </View>
     </>
   );
@@ -24,17 +32,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     padding: 20,
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: 'bold',
-  },
-  link: {
-    marginTop: 15,
-    paddingVertical: 15,
-  },
-  linkText: {
-    fontSize: 14,
-    color: '#2e78b7',
   },
 });

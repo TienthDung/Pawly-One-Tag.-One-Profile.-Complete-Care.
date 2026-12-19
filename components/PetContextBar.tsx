@@ -120,8 +120,7 @@ export function PetContextBar({
                 <Text
                   style={[
                     styles.itemLabel,
-                    { color: palette.textPrimary },
-                    isSelected && styles.itemLabelActive,
+                    { color: palette.textPrimary, fontWeight: '700' },
                   ]}
                   numberOfLines={1}
                 >
@@ -190,12 +189,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 7,
     minWidth: 58,
-    marginRight: 14,
+    marginRight: -18,
+    zIndex: 2,
   },
   scrollRow: {
     flex: 1,
+    zIndex: 1,
   },
   row: {
+    paddingLeft: 32,
     paddingRight: PawlySpacing.lg,
     gap: 16,
     alignItems: 'flex-start',
@@ -250,6 +252,9 @@ const styles = StyleSheet.create({
   addCircleInner: {
     width: 56,
     height: 56,
+    borderRadius: 28,
+    borderWidth: 2.4,
+    borderColor: PawlyColors.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },

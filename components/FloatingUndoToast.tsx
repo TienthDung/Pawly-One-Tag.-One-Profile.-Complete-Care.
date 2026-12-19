@@ -1,12 +1,12 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { PanResponder, Platform, StyleSheet, Text, View } from 'react-native';
 import Animated, {
+  Easing,
   runOnJS,
   SlideInDown,
   SlideOutDown,
   useAnimatedStyle,
   useSharedValue,
-  withSpring,
   withTiming,
 } from 'react-native-reanimated';
 import { Check, Trash2 } from 'lucide-react-native';
@@ -89,11 +89,11 @@ export function FloatingUndoToast({
               }
             });
           } else {
-            dragY.value = withSpring(0, { damping: 16, stiffness: 260 });
+            dragY.value = withTiming(0, { duration: 160, easing: Easing.out(Easing.cubic) });
           }
         },
         onPanResponderTerminate: () => {
-          dragY.value = withSpring(0, { damping: 16, stiffness: 260 });
+          dragY.value = withTiming(0, { duration: 160, easing: Easing.out(Easing.cubic) });
         },
       }),
     [dragY]
@@ -108,8 +108,8 @@ export function FloatingUndoToast({
 
   return (
     <Animated.View
-      entering={SlideInDown.springify().damping(18).stiffness(220)}
-      exiting={SlideOutDown.duration(180)}
+      entering={SlideInDown.duration(190)}
+      exiting={SlideOutDown.duration(160)}
       style={[styles.wrap, { bottom: bottomOffset }]}
       pointerEvents="box-none"
     >

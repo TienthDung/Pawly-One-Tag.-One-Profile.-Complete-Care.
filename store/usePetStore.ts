@@ -146,6 +146,10 @@ export interface ChatRoom {
   lastMessage: string;
   lastTimestamp: string;
   unreadCount: number;
+  pinned?: boolean;
+  muted?: boolean;
+  blocked?: boolean;
+  memberNames?: string[];
 }
 
 export type SubscriptionPlanId = 'free' | 'plus' | 'family';
@@ -249,6 +253,12 @@ export interface PetStoreState {
   markChatMessageSeen: (roomId: string, messageId: string) => void;
   deleteChatMessage: (roomId: string, messageId: string) => void;
   restoreChatMessage: (roomId: string, message: ChatMessage, index?: number) => void;
+  togglePinChatRoom: (roomId: string) => void;
+  toggleMuteChatRoom: (roomId: string) => void;
+  toggleUnreadChatRoom: (roomId: string) => void;
+  toggleBlockChatRoom: (roomId: string) => void;
+  deleteChatRoom: (roomId: string) => void;
+  createGroupChatRoom: (title: string, memberNames: string[]) => string;
   setPlan: (plan: SubscriptionPlanId) => void;
   addInvoice: (invoice: Omit<InvoiceItem, 'id'>) => void;
   signInMock: (userPatch?: Partial<AuthUser>) => void;
@@ -261,6 +271,8 @@ export interface PetStoreState {
   markAllNotificationsRead: () => void;
   deleteNotification: (id: string) => void;
   restoreNotification: (item: NotificationItem, index?: number) => void;
+  deleteActivityLog: (id: string) => void;
+  restoreActivityLog: (item: ActivityFeedItem, index?: number) => void;
 }
 
 const initialPets: PetProfile[] = [
@@ -578,6 +590,34 @@ const initialActivityFeed: ActivityFeedItem[] = [
     action: 'verified Quarterly Deworming record',
     timestamp: 'Yesterday',
   },
+  {
+    id: 'act-4',
+    actorName: 'Linh Pham',
+    petId: 'pet-mit',
+    action: 'logged Morning Walk (30 mins at Thao Dien Park)',
+    timestamp: 'Yesterday',
+  },
+  {
+    id: 'act-5',
+    actorName: 'Minh Anh',
+    petId: 'pet-soc',
+    action: 'checked off Evening Probiotic',
+    timestamp: 'Dec 17',
+  },
+  {
+    id: 'act-6',
+    actorName: 'Dung Tran',
+    petId: 'pet-bo',
+    action: 'updated weight check (11.4 kg)',
+    timestamp: 'Dec 16',
+  },
+  {
+    id: 'act-7',
+    actorName: 'Linh Pham',
+    petId: 'pet-bo',
+    action: 'synced Smart Tag PW-BO-0192 at home',
+    timestamp: 'Dec 15',
+  },
 ];
 
 const initialNotificationsInbox: NotificationItem[] = [
@@ -640,6 +680,7 @@ const initialChatRooms: ChatRoom[] = [
     lastMessage: 'Linh: Bo finished breakfast early today!',
     lastTimestamp: '07:36',
     unreadCount: 1,
+    pinned: true,
   },
   {
     id: 'room-vet',
@@ -1168,6 +1209,75 @@ export const usePetStore = create<PetStoreState>((set, get) => ({
       };
     }),
 
+  togglePinChatRoom: (roomId) =>
+    set((prev) => ({
+      chatRooms: prev.chatRooms.map((r) =>
+        r.id === roomId ? { ...r, pinned: !r.pinned } : r
+      ),
+    })),
+
+  toggleMuteChatRoom: (roomId) =>
+    set((prev) => ({
+      chatRooms: prev.chatRooms.map((r) =>
+        r.id === roomId ? { ...r, muted: !r.muted } : r
+      ),
+    })),
+
+  toggleUnreadChatRoom: (roomId) =>
+    set((prev) => ({
+      chatRooms: prev.chatRooms.map((r) =>
+        r.id === roomId ? { ...r, unreadCount: r.unreadCount > 0 ? 0 : 1 } : r
+      ),
+    })),
+
+  toggleBlockChatRoom: (roomId) =>
+    set((prev) => ({
+      chatRooms: prev.chatRooms.map((r) =>
+        r.id === roomId ? { ...r, blocked: !r.blocked } : r
+      ),
+    })),
+
+  deleteChatRoom: (roomId) =>
+    set((prev) => ({
+      chatRooms: prev.chatRooms.filter((r) => r.id !== roomId),
+    })),
+
+  createGroupChatRoom: (title, memberNames) => {
+    const id = `room-group-${Date.now()}`;
+    const now = new Date();
+    const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    const fallbackTitle =
+      memberNames.length > 0 ? memberNames.slice(0, 3).join(', ') : 'New Group';
+    const roomTitle = title.trim() || fallbackTitle;
+    const newRoom: ChatRoom = {
+      id,
+      title: roomTitle,
+      category: 'family',
+      petIds: [],
+      lastMessage: `Group created with ${memberNames.length} member${memberNames.length === 1 ? '' : 's'}`,
+      lastTimestamp: timeStr,
+      unreadCount: 0,
+      memberNames,
+    };
+    const welcomeMsg: ChatMessage = {
+      id: `msg-grp-${Date.now()}`,
+      roomId: id,
+      senderName: 'Pawly',
+      isMe: false,
+      text: `Welcome to ${roomTitle}! Members: ${memberNames.join(', ')}`,
+      timestamp: timeStr,
+      dateLabel: 'Today',
+    };
+    set((prev) => ({
+      chatRooms: [newRoom, ...prev.chatRooms],
+      chatMessages: {
+        ...prev.chatMessages,
+        [id]: [welcomeMsg],
+      },
+    }));
+    return id;
+  },
+
   setPlan: (plan) => set({ currentPlan: plan }),
 
   addInvoice: (invoice) =>
@@ -1238,6 +1348,23 @@ export const usePetStore = create<PetStoreState>((set, get) => ({
         next.unshift(item);
       }
       return { notificationsInbox: next };
+    }),
+
+  deleteActivityLog: (id) =>
+    set((state) => ({
+      activityFeed: state.activityFeed.filter((a) => a.id !== id),
+    })),
+
+  restoreActivityLog: (item, index) =>
+    set((state) => {
+      const next = [...state.activityFeed];
+      if (next.some((a) => a.id === item.id)) return state;
+      if (typeof index === 'number' && index >= 0 && index <= next.length) {
+        next.splice(index, 0, item);
+      } else {
+        next.unshift(item);
+      }
+      return { activityFeed: next };
     }),
 }));
 

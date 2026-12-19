@@ -1,6 +1,5 @@
-/* Lucian UX/UI Prompt #285 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#285 */
 import React, { useEffect, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, type Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
@@ -13,22 +12,29 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import {
+  ArrowRight,
   CalendarCheck2,
   ChevronRight,
   Plus,
+  Search,
   UserPlus,
 } from 'lucide-react-native';
 import { PetContextBar } from '@/components/PetContextBar';
 import { PetAvatar } from '@/components/PetAvatar';
+import { PawlyEmptyState } from '@/components/ui/PawlyEmptyState';
 import { CareCalendarPanel, parseIsoDate, PAWLY_TODAY_ISO } from '@/components/CareCalendarPanel';
 import { CareProgressStrip } from '@/components/CareProgressStrip';
 import { CareTaskCard } from '@/components/CareTaskCard';
 import { SwipeableTaskRow } from '@/components/SwipeableTaskRow';
 import { FloatingUndoToast } from '@/components/FloatingUndoToast';
 import { CaregiverSocialSheet } from '@/components/CaregiverSocialSheet';
-import { DirectionalTabScene } from '@/components/FullScreenSlide';
+import {
+  DirectionalTabScene,
+  FullScreenSlideOverlay,
+} from '@/components/FullScreenSlide';
 import { GlassSurface } from '@/components/GlassSurface';
 import { PawlyAmbientBackground } from '@/components/PawlyAmbientBackground';
+import { PawlySelect, PawlySelectOption } from '@/components/PawlySelect';
 import { SlidingPillTabs, SpringPressable, StaggerCard } from '@/components/MotionPrimitives';
 import {
   getPawlyPalette,
@@ -37,10 +43,23 @@ import {
   PawlyShadow,
   PawlySpacing,
 } from '@/constants/theme';
-import { CareTask, FamilyMember, usePetStore } from '@/store/usePetStore';
+import {
+  ActivityFeedItem,
+  CareTask,
+  FamilyMember,
+  usePetStore,
+} from '@/store/usePetStore';
 
 type CareSegment = 'schedule' | 'family';
 type TaskFilterTab = 'all' | 'urgent' | 'normal' | 'done';
+type ActivitySortKey = 'newest' | 'oldest' | 'pet' | 'caregiver';
+
+const ACTIVITY_SORT_OPTIONS: PawlySelectOption<ActivitySortKey>[] = [
+  { key: 'newest', label: 'Newest first' },
+  { key: 'oldest', label: 'Oldest first' },
+  { key: 'pet', label: 'By pet' },
+  { key: 'caregiver', label: 'By caregiver' },
+];
 
 type UndoPayload =
   | {
@@ -93,6 +112,8 @@ export default function CareTabScreen() {
     restoreCareTaskCheckIns,
     deleteCareTask,
     restoreCareTask,
+    deleteActivityLog,
+    restoreActivityLog,
     updateFamilyMemberRole,
     updateFamilyMemberStatus,
   } = usePetStore();
@@ -103,6 +124,16 @@ export default function CareTabScreen() {
   const [filterTab, setFilterTab] = useState<TaskFilterTab>('all');
   const [selectedCaregiverId, setSelectedCaregiverId] = useState<string | null>(null);
   const [undoToast, setUndoToast] = useState<UndoPayload | null>(null);
+
+  const [activityModalOpen, setActivityModalOpen] = useState(false);
+  const [activityQuery, setActivityQuery] = useState('');
+  const [activitySort, setActivitySort] = useState<ActivitySortKey>('newest');
+  const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
+  const [undoActivityToast, setUndoActivityToast] = useState<{
+    item: ActivityFeedItem;
+    index: number;
+    stamp: number;
+  } | null>(null);
 
   const activePets = pets.filter((p) => !p.archived);
   const scopedPets = useMemo(
@@ -246,6 +277,50 @@ export default function CareTabScreen() {
         (item) => selectedPetId === 'all' || item.petId === selectedPetId
       ),
     [activityFeed, selectedPetId]
+  );
+
+  const handleDeleteActivity = (item: ActivityFeedItem) => {
+    const idx = activityFeed.findIndex((a) => a.id === item.id);
+    deleteActivityLog(item.id);
+    setUndoActivityToast({ item, index: idx, stamp: Date.now() });
+  };
+
+  const handleUndoActivity = () => {
+    if (!undoActivityToast) return;
+    restoreActivityLog(undoActivityToast.item, undoActivityToast.index);
+    setUndoActivityToast(null);
+  };
+
+  const modalActivities = useMemo(() => {
+    const q = activityQuery.trim().toLowerCase();
+    const list = filteredActivity.filter((item) => {
+      if (!q) return true;
+      const pet = activePets.find((p) => p.id === item.petId);
+      return (
+        item.actorName.toLowerCase().includes(q) ||
+        item.action.toLowerCase().includes(q) ||
+        (pet?.name.toLowerCase().includes(q) ?? false)
+      );
+    });
+    if (activitySort === 'oldest') {
+      return [...list].reverse();
+    }
+    if (activitySort === 'pet') {
+      return [...list].sort((a, b) => {
+        const pa = activePets.find((p) => p.id === a.petId)?.name ?? '';
+        const pb = activePets.find((p) => p.id === b.petId)?.name ?? '';
+        return pa.localeCompare(pb);
+      });
+    }
+    if (activitySort === 'caregiver') {
+      return [...list].sort((a, b) => a.actorName.localeCompare(b.actorName));
+    }
+    return list;
+  }, [filteredActivity, activityQuery, activitySort, activePets]);
+
+  const homeActivityPreview = useMemo(
+    () => filteredActivity.slice(0, 5),
+    [filteredActivity]
   );
 
   const selectedCaregiver: FamilyMember | null =
@@ -399,12 +474,8 @@ export default function CareTabScreen() {
                       taskPets.every((p) => Boolean(task.completedByPet[p.id]));
                     const isTaskUrgent = (task.priority ?? 'normal') === 'urgent';
                     const taskCardBg = isTaskDone
-                      ? palette.mode === 'dark'
-                        ? 'rgba(26, 26, 32, 0.66)'
-                        : 'rgba(255, 255, 255, 0.58)'
-                      : palette.mode === 'dark'
-                      ? 'rgba(32, 32, 40, 0.80)'
-                      : 'rgba(255, 255, 255, 0.76)';
+                      ? palette.surfaceMuted
+                      : palette.surface;
 
                     return (
                       <StaggerCard key={task.id} index={idx}>
@@ -432,38 +503,24 @@ export default function CareTabScreen() {
                   })}
                 </View>
               ) : (
-                <GlassSurface variant="card" borderRadius={22} contentStyle={styles.emptyCard}>
-                  <View
-                    style={[
-                      styles.emptyIconCircle,
-                      { backgroundColor: palette.surfaceWarm },
-                    ]}
-                  >
+                <PawlyEmptyState
+                  icon={
                     <CalendarCheck2
-                      size={22}
+                      size={24}
                       color={PawlyColors.primaryPressed}
                       strokeWidth={2}
                     />
-                  </View>
-                  <Text style={[styles.emptyTitle, { color: palette.textPrimary }]}>
-                    No {filterTab === 'all' ? '' : `${filterTab} `}tasks for this day
-                  </Text>
-                  <Text style={[styles.emptySub, { color: palette.textSecondary }]}>
-                    Try switching filter pills or create a new routine reminder.
-                  </Text>
-                  <SpringPressable
-                    onPress={() =>
-                      router.push({
-                        pathname: '/care/task-form',
-                        params: { date: selectedDate },
-                      } as Href)
-                    }
-                    style={[styles.emptyBtn, PawlyShadow.card]}
-                  >
-                    <Plus size={15} color="#FFFFFF" />
-                    <Text style={styles.emptyBtnText}>Add Care Task</Text>
-                  </SpringPressable>
-                </GlassSurface>
+                  }
+                  title={`No ${filterTab === 'all' ? '' : `${filterTab} `}tasks for this day`}
+                  description="Switch filters or add a new routine reminder."
+                  actionLabel="Add Care Task"
+                  onAction={() =>
+                    router.push({
+                      pathname: '/care/task-form',
+                      params: { date: selectedDate },
+                    } as Href)
+                  }
+                />
               )}
             </Animated.View>
           ) : (
@@ -489,7 +546,7 @@ export default function CareTabScreen() {
 
                   return (
                     <StaggerCard key={member.id} index={idx}>
-                      <Animated.View layout={LinearTransition.springify().damping(18)}>
+                      <Animated.View layout={LinearTransition.duration(180)}>
                         <GlassSurface
                           variant="card"
                           borderRadius={20}
@@ -557,26 +614,15 @@ export default function CareTabScreen() {
                               style={[
                                 styles.roleBtn,
                                 {
-                                  backgroundColor:
-                                    member.role === 'Owner'
-                                      ? palette.surfaceMuted
-                                      : '#FFFFFF',
-                                  borderColor:
-                                    member.role === 'Owner'
-                                      ? palette.border
-                                      : PawlyColors.borderWarm,
+                                  backgroundColor: PawlyColors.primary,
+                                  borderColor: PawlyColors.primary,
                                 },
                               ]}
                             >
                               <Text
                                 style={[
                                   styles.roleBtnText,
-                                  {
-                                    color:
-                                      member.role === 'Owner'
-                                        ? palette.textPrimary
-                                        : PawlyColors.primaryPressed,
-                                  },
+                                  { color: '#FFFFFF' },
                                 ]}
                               >
                                 {member.role}
@@ -645,81 +691,116 @@ export default function CareTabScreen() {
                 })}
               </View>
 
-              {/* Household Activity Timeline */}
+              {/* Household Activity (Max 5 items, swipe to delete, More -> left-to-right list) */}
               <View style={styles.subHeaderRow}>
                 <Text style={[styles.subSectionTitle, { color: palette.textPrimary }]}>
                   Household Activity
                 </Text>
-                <Text style={[styles.subHint, { color: palette.textMuted }]}>
-                  {filteredActivity.length} updates
-                </Text>
               </View>
 
-              <GlassSurface
-                variant="card"
-                borderRadius={20}
-                contentStyle={styles.timelineCard}
-              >
-                {filteredActivity.length > 0 ? (
-                  filteredActivity.map((item, idx) => {
-                    const pet = activePets.find((p) => p.id === item.petId);
-                    const isLast = idx === filteredActivity.length - 1;
-                    return (
-                      <View key={item.id} style={styles.timelineItem}>
-                        <View style={styles.timelineTrackCol}>
+              {homeActivityPreview.length > 0 ? (
+                <View style={{ gap: 8 }}>
+                  <GlassSurface
+                    variant="card"
+                    borderRadius={20}
+                    bordered={false}
+                    contentStyle={styles.timelineCard}
+                  >
+                    {homeActivityPreview.map((item, idx) => {
+                      const pet = activePets.find((p) => p.id === item.petId);
+                      const isLast = idx === homeActivityPreview.length - 1;
+                      return (
+                        <SwipeableTaskRow
+                          key={item.id}
+                          onDelete={() => handleDeleteActivity(item)}
+                          dropletColor={
+                            palette.mode === 'dark'
+                              ? 'rgba(32, 32, 40, 0.80)'
+                              : 'rgba(255, 255, 255, 0.76)'
+                          }
+                        >
                           <View
                             style={[
-                              styles.timelineDot,
+                              styles.timelineItem,
                               {
                                 backgroundColor:
-                                  pet?.accentColor ?? PawlyColors.primary,
+                                  palette.mode === 'dark'
+                                    ? 'rgba(30, 30, 37, 0.96)'
+                                    : '#FFFFFF',
                               },
                             ]}
-                          />
-                          {!isLast && (
-                            <View
-                              style={[
-                                styles.timelineConnector,
-                                { backgroundColor: palette.border },
-                              ]}
-                            />
-                          )}
-                        </View>
-
-                        <View style={[styles.timelineBody, !isLast && { paddingBottom: 14 }]}>
-                          <View style={styles.timelineTop}>
-                            <Text
-                              style={[
-                                styles.logActor,
-                                { color: palette.textPrimary },
-                              ]}
-                              numberOfLines={1}
-                            >
-                              {item.actorName}
-                            </Text>
-                            <Text
-                              style={[
-                                styles.logTime,
-                                { color: palette.textMuted },
-                              ]}
-                            >
-                              {item.timestamp}
-                            </Text>
-                          </View>
-                          <Text
-                            style={[
-                              styles.logText,
-                              { color: palette.textSecondary },
-                            ]}
                           >
-                            {item.action}
-                            {pet ? ` • ${pet.name}` : ''}
-                          </Text>
-                        </View>
-                      </View>
-                    );
-                  })
-                ) : (
+                            <View style={styles.timelineTrackCol}>
+                              <View
+                                style={[
+                                  styles.timelineDot,
+                                  { backgroundColor: PawlyColors.primary },
+                                ]}
+                              />
+                              {!isLast && (
+                                <View
+                                  style={[
+                                    styles.timelineConnector,
+                                    { backgroundColor: palette.border },
+                                  ]}
+                                />
+                              )}
+                            </View>
+
+                            <View style={[styles.timelineBody, !isLast && { paddingBottom: 14 }]}>
+                              <View style={styles.timelineTop}>
+                                <Text
+                                  style={[
+                                    styles.logActor,
+                                    { color: palette.textPrimary },
+                                  ]}
+                                  numberOfLines={1}
+                                >
+                                  {item.actorName}
+                                </Text>
+                                <Text
+                                  style={[
+                                    styles.logTime,
+                                    { color: palette.textMuted },
+                                  ]}
+                                >
+                                  {item.timestamp}
+                                </Text>
+                              </View>
+                              <Text
+                                style={[
+                                  styles.logText,
+                                  { color: palette.textSecondary },
+                                ]}
+                              >
+                                {item.action}
+                                {pet ? ` • ${pet.name}` : ''}
+                              </Text>
+                            </View>
+                          </View>
+                        </SwipeableTaskRow>
+                      );
+                    })}
+                  </GlassSurface>
+
+                  {filteredActivity.length > 5 && (
+                    <SpringPressable
+                      onPress={() => setActivityModalOpen(true)}
+                      style={styles.moreLinkBtn}
+                    >
+                      <Text style={[styles.moreLinkText, { color: palette.inkDark }]}>
+                        More
+                      </Text>
+                      <ArrowRight size={15} color={palette.inkDark} />
+                    </SpringPressable>
+                  )}
+                </View>
+              ) : (
+                <GlassSurface
+                  variant="card"
+                  borderRadius={20}
+                  contentStyle={styles.timelineCard}
+                >
                   <Text
                     style={[
                       styles.emptyActivityText,
@@ -728,13 +809,13 @@ export default function CareTabScreen() {
                   >
                     No recent activity for the selected pet yet.
                   </Text>
-                )}
-              </GlassSurface>
+                </GlassSurface>
+              )}
             </Animated.View>
           )}
         </ScrollView>
 
-        {/* Bottom Floating Undo Popup (auto-hide 6s or swipe down) */}
+        {/* Bottom Floating Undo Popup (Schedule Tasks) */}
         <FloatingUndoToast
           visible={segment === 'schedule' && Boolean(undoToast)}
           toastKey={undoToast?.stamp}
@@ -744,6 +825,177 @@ export default function CareTabScreen() {
           onDismiss={() => setUndoToast(null)}
           bottomOffset={Math.max(insets.bottom, 12) + 84}
         />
+
+        {/* Bottom Floating Undo Popup (Family Activities) */}
+        <FloatingUndoToast
+          visible={segment === 'family' && !activityModalOpen && Boolean(undoActivityToast)}
+          toastKey={undoActivityToast?.stamp}
+          message="Activity deleted"
+          variant="delete"
+          onUndo={handleUndoActivity}
+          onDismiss={() => setUndoActivityToast(null)}
+          bottomOffset={Math.max(insets.bottom, 12) + 84}
+        />
+
+        {/* Full-Screen Household Activity List Overlay (slides in LEFT -> RIGHT) */}
+        <FullScreenSlideOverlay
+          visible={activityModalOpen}
+          direction="left-to-right"
+          title="Household Activity"
+          onClose={() => {
+            setSortDropdownOpen(false);
+            setActivityModalOpen(false);
+          }}
+        >
+          {() => (
+            <View style={{ flex: 1 }}>
+              <PawlyAmbientBackground />
+
+              <View style={styles.activityModalTop}>
+                {/* Search Bar at the very top */}
+                <GlassSurface
+                  variant="pill"
+                  borderRadius={22}
+                  contentStyle={styles.activitySearchInner}
+                >
+                  <Search size={17} color={palette.textMuted} strokeWidth={2} />
+                  <TextInput
+                    value={activityQuery}
+                    onChangeText={setActivityQuery}
+                    placeholder="Search activities..."
+                    placeholderTextColor={palette.textMuted}
+                    style={[
+                      styles.activitySearchInput,
+                      { color: palette.textPrimary },
+                      Platform.OS === 'web' && ({ outlineStyle: 'none' } as object),
+                    ]}
+                  />
+                </GlassSurface>
+
+                {/* Dropdown Sort right below Search */}
+                <PawlySelect
+                  label="Sort"
+                  options={ACTIVITY_SORT_OPTIONS}
+                  value={activitySort}
+                  open={sortDropdownOpen}
+                  onToggleOpen={() => setSortDropdownOpen((prev) => !prev)}
+                  onChange={setActivitySort}
+                />
+              </View>
+
+              <ScrollView
+                style={{ flex: 1 }}
+                contentContainerStyle={styles.activityModalList}
+                showsVerticalScrollIndicator={false}
+              >
+                {modalActivities.length > 0 ? (
+                  <GlassSurface
+                    variant="card"
+                    borderRadius={20}
+                    bordered={false}
+                    contentStyle={styles.timelineCard}
+                  >
+                    {modalActivities.map((item, idx) => {
+                      const pet = activePets.find((p) => p.id === item.petId);
+                      const isLast = idx === modalActivities.length - 1;
+                      return (
+                        <SwipeableTaskRow
+                          key={item.id}
+                          onDelete={() => handleDeleteActivity(item)}
+                          dropletColor={
+                            palette.mode === 'dark'
+                              ? 'rgba(32, 32, 40, 0.80)'
+                              : 'rgba(255, 255, 255, 0.76)'
+                          }
+                        >
+                          <View
+                            style={[
+                              styles.timelineItem,
+                              {
+                                backgroundColor:
+                                  palette.mode === 'dark'
+                                    ? 'rgba(30, 30, 37, 0.96)'
+                                    : '#FFFFFF',
+                              },
+                            ]}
+                          >
+                            <View style={styles.timelineTrackCol}>
+                              <View
+                                style={[
+                                  styles.timelineDot,
+                                  { backgroundColor: PawlyColors.primary },
+                                ]}
+                              />
+                              {!isLast && (
+                                <View
+                                  style={[
+                                    styles.timelineConnector,
+                                    { backgroundColor: palette.border },
+                                  ]}
+                                />
+                              )}
+                            </View>
+
+                            <View style={[styles.timelineBody, !isLast && { paddingBottom: 14 }]}>
+                              <View style={styles.timelineTop}>
+                                <Text
+                                  style={[
+                                    styles.logActor,
+                                    { color: palette.textPrimary },
+                                  ]}
+                                  numberOfLines={1}
+                                >
+                                  {item.actorName}
+                                </Text>
+                                <Text
+                                  style={[
+                                    styles.logTime,
+                                    { color: palette.textMuted },
+                                  ]}
+                                >
+                                  {item.timestamp}
+                                </Text>
+                              </View>
+                              <Text
+                                style={[
+                                  styles.logText,
+                                  { color: palette.textSecondary },
+                                ]}
+                              >
+                                {item.action}
+                                {pet ? ` • ${pet.name}` : ''}
+                              </Text>
+                            </View>
+                          </View>
+                        </SwipeableTaskRow>
+                      );
+                    })}
+                  </GlassSurface>
+                ) : (
+                  <GlassSurface variant="card" borderRadius={18} contentStyle={styles.timelineCard}>
+                    <Text
+                      style={[
+                        styles.emptyActivityText,
+                        { color: palette.textSecondary },
+                      ]}
+                    >
+                      No matching activities
+                    </Text>
+                  </GlassSurface>
+                )}
+              </ScrollView>
+
+              <FloatingUndoToast
+                visible={activityModalOpen && Boolean(undoActivityToast)}
+                toastKey={undoActivityToast?.stamp}
+                message="Activity deleted"
+                variant="delete"
+                onUndo={handleUndoActivity}
+                onDismiss={() => setUndoActivityToast(null)}
+              />
+            </View>
+          )}
+        </FullScreenSlideOverlay>
 
         <CaregiverSocialSheet
           member={selectedCaregiver}
@@ -1032,5 +1284,50 @@ const styles = StyleSheet.create({
     fontSize: 13,
     textAlign: 'center',
     paddingVertical: 10,
+  },
+  activityStack: {
+    gap: 8,
+  },
+  activityCardRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  moreLinkBtn: {
+    alignSelf: 'flex-end',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingVertical: 4,
+    paddingHorizontal: 4,
+  },
+  moreLinkText: {
+    fontSize: 13.5,
+    fontWeight: '700',
+  },
+  activityModalTop: {
+    paddingHorizontal: PawlySpacing.lg,
+    paddingTop: 10,
+    paddingBottom: 8,
+    gap: 10,
+  },
+  activitySearchInner: {
+    height: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 14,
+  },
+  activitySearchInput: {
+    flex: 1,
+    fontSize: 14.5,
+  },
+  activityModalList: {
+    paddingHorizontal: PawlySpacing.lg,
+    paddingTop: 4,
+    paddingBottom: 100,
+    gap: 8,
   },
 });

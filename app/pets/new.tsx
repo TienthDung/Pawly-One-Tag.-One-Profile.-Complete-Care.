@@ -322,11 +322,12 @@ function NewPetForm() {
               ]}
             />
             <SpringPressable
-              onPress={() => setScannerOpen(true)}
+              onPress={() => router.push('/safety/scan-qr')}
               style={[styles.scanTagBtn, PawlyShadow.card]}
+              accessibilityRole="button"
+              accessibilityLabel="Scan Smart Tag QR"
             >
-              <QrCode size={17} color="#FFFFFF" />
-              <Text style={styles.scanTagBtnText}>Scan Tag</Text>
+              <QrCode size={21} color="#FFFFFF" strokeWidth={2.2} />
             </SpringPressable>
           </View>
         </View>
@@ -851,15 +852,13 @@ const styles = StyleSheet.create({
   linkedPillText: { fontSize: 11.5, fontWeight: '700' },
   tagScanRow: { flexDirection: 'row', gap: 10, alignItems: 'center' },
   scanTagBtn: {
+    width: 46,
     height: 46,
-    paddingHorizontal: 14,
     borderRadius: 14,
     backgroundColor: PawlyColors.primary,
-    flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    justifyContent: 'center',
   },
-  scanTagBtnText: { fontSize: 13.5, fontWeight: '700', color: '#FFFFFF' },
   previewWrap: { alignItems: 'center', gap: 6, paddingVertical: 4 },
   previewName: { fontSize: 16.5, fontWeight: '700' },
   field: { gap: 6 },

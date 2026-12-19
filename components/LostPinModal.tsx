@@ -61,7 +61,7 @@ export function LostPinOverlay({
       <Pressable style={StyleSheet.absoluteFill} onPress={onCancel} />
       <View style={styles.backdropDismiss} pointerEvents="box-none">
         <Animated.View
-          entering={FadeInDown.springify().damping(20).stiffness(220)}
+          entering={FadeInDown.duration(180)}
           style={[
             styles.card,
             PawlyShadow.floating,

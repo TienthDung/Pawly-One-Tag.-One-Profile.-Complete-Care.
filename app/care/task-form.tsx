@@ -434,7 +434,7 @@ function CareTaskFormBody() {
                     <Text
                       style={[
                         styles.miniChipText,
-                        { color: active ? '#FFFFFF' : palette.textSecondary },
+                        { color: active ? '#FFFFFF' : palette.textPrimary },
                       ]}
                     >
                       {preset}
@@ -458,7 +458,7 @@ function CareTaskFormBody() {
                   )
                 }
               >
-                <Text style={styles.rangePreviewText}>
+                <Text style={[styles.rangePreviewText, { color: palette.textPrimary }]}>
                   {daysOfWeek.length === 7
                     ? 'Daily'
                     : daysOfWeek.length === 0
@@ -558,11 +558,9 @@ function CareTaskFormBody() {
                     style={[
                       styles.petSelectPill,
                       {
-                        backgroundColor: active
-                          ? palette.surfaceWarm
-                          : palette.background,
+                        backgroundColor: palette.surface,
                         borderColor: active
-                          ? PawlyColors.primary
+                          ? palette.textPrimary
                           : palette.border,
                       },
                     ]}
@@ -571,7 +569,7 @@ function CareTaskFormBody() {
                       avatarUri={pet.avatarUri}
                       presetAvatar={pet.presetAvatar}
                       avatarIcon={pet.avatarIcon}
-                      accentColor={active ? PawlyColors.primary : pet.accentColor}
+                      accentColor={pet.accentColor}
                       size={28}
                       ringWidth={1.6}
                     />
@@ -580,18 +578,14 @@ function CareTaskFormBody() {
                         styles.petSelectName,
                         {
                           color: active
-                            ? PawlyColors.primaryPressed
-                            : palette.textPrimary,
+                            ? palette.textPrimary
+                            : palette.textSecondary,
+                          fontWeight: active ? '700' : '500',
                         },
                       ]}
                     >
                       {pet.name}
                     </Text>
-                    {active && (
-                      <View style={styles.petCheckMini}>
-                        <Check size={10} color="#FFFFFF" strokeWidth={3} />
-                      </View>
-                    )}
                   </SpringPressable>
                 );
               })}

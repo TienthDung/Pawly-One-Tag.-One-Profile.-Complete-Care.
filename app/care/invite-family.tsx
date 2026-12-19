@@ -1,4 +1,3 @@
-/* Lucian UX/UI Prompt #473 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#473 */
 import React, { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
@@ -127,7 +126,7 @@ function InviteFamilyFormBody() {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        {/* Household Stack Preview (Lucian #473) */}
+        {/* Household Stack Preview */}
         <View
           style={[
             styles.previewBanner,
@@ -162,7 +161,7 @@ function InviteFamilyFormBody() {
             ))}
 
             <Animated.View
-              entering={ZoomIn.springify().damping(14)}
+              entering={ZoomIn.duration(180)}
               style={[
                 styles.stackCircle,
                 styles.incomingCircle,
@@ -258,7 +257,7 @@ function InviteFamilyFormBody() {
             ) : null}
           </View>
 
-          {/* Role Dropdown (Lucian #031) */}
+          {/* Role Dropdown */}
           <PawlySelect
             label="Role"
             options={ROLE_OPTIONS}

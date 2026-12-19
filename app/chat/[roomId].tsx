@@ -1,4 +1,3 @@
-/* Lucian UX/UI Prompt #005 & #078 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#005 */
 import React, { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import {
   KeyboardAvoidingView,
@@ -17,6 +16,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import Animated, {
+  Easing,
   FadeIn,
   FadeInDown,
   SlideInDown,
@@ -24,7 +24,7 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withSequence,
-  withSpring,
+  withTiming,
 } from 'react-native-reanimated';
 import {
   ArrowLeft,
@@ -97,10 +97,10 @@ function SwipeToReplyRow({
           if (passed) {
             onReplyRef.current();
           }
-          translateX.value = withSpring(0, { damping: 18, stiffness: 320 });
+          translateX.value = withTiming(0, { duration: 160, easing: Easing.out(Easing.cubic) });
         },
         onPanResponderTerminate: () => {
-          translateX.value = withSpring(0, { damping: 18, stiffness: 320 });
+          translateX.value = withTiming(0, { duration: 160, easing: Easing.out(Easing.cubic) });
         },
       }),
     [isMe, translateX]
@@ -189,9 +189,8 @@ export default function ChatRoomScreen() {
     if (!draft.trim()) return;
     triggerHaptic('light');
     sendPlaneScale.value = withSequence(
-      withSpring(0.76, { damping: 14, stiffness: 320 }),
-      withSpring(1.12, { damping: 12, stiffness: 260 }),
-      withSpring(1, { damping: 16, stiffness: 240 })
+      withTiming(0.88, { duration: 75, easing: Easing.out(Easing.cubic) }),
+      withTiming(1, { duration: 110, easing: Easing.out(Easing.cubic) })
     );
     const newMsgId = sendChatMessage(room.id, draft.trim());
     setDraft('');
@@ -361,7 +360,7 @@ export default function ChatRoomScreen() {
                   onReply={() => setReplyTo(msg)}
                 >
                 <Animated.View
-                  entering={FadeInDown.duration(240).springify().damping(18)}
+                  entering={FadeInDown.duration(180)}
                   style={[
                     styles.bubbleRow,
                     msg.isMe ? styles.bubbleRowMe : styles.bubbleRowIncoming,
@@ -424,7 +423,7 @@ export default function ChatRoomScreen() {
                     {/* Floating Emoji Reaction Pills (Messenger style) */}
                     {hasReactions && (
                       <Animated.View
-                        entering={ZoomIn.duration(200).springify().damping(14)}
+                        entering={ZoomIn.duration(150)}
                         style={[
                           styles.reactionsBar,
                           msg.isMe ? styles.reactionsBarMe : styles.reactionsBarIncoming,
@@ -484,7 +483,7 @@ export default function ChatRoomScreen() {
 
                     {msg.status === 'seen' ? (
                       <Animated.View
-                        entering={ZoomIn.duration(220).springify().damping(15)}
+                        entering={ZoomIn.duration(150)}
                         style={styles.seenAvatar}
                         accessibilityLabel={`Seen by ${room.title}`}
                       >
@@ -581,7 +580,7 @@ export default function ChatRoomScreen() {
             {/* Floating Emoji Bar anchored directly above the tapped message */}
             {reactionTarget && (
               <Animated.View
-                entering={ZoomIn.duration(75).springify().damping(22).stiffness(520)}
+                entering={FadeIn.duration(110)}
                 style={[
                   styles.messengerEmojiPill,
                   {

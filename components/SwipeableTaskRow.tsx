@@ -1,3 +1,7 @@
+import { getPawlyPalette, PawlyColors } from '@/constants/theme';
+import { usePetStore } from '@/store/usePetStore';
+import { triggerHaptic } from '@/utils/haptics';
+import { Trash2 } from 'lucide-react-native';
 import React, { useMemo, useRef, useState } from 'react';
 import {
   LayoutChangeEvent,
@@ -8,19 +12,15 @@ import {
   View,
 } from 'react-native';
 import Animated, {
+  Easing,
   runOnJS,
   useAnimatedProps,
   useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
-  withSpring,
   withTiming,
 } from 'react-native-reanimated';
 import Svg, { Path, type PathProps } from 'react-native-svg';
-import { Trash2 } from 'lucide-react-native';
-import { getPawlyPalette, PawlyColors } from '@/constants/theme';
-import { usePetStore } from '@/store/usePetStore';
-import { triggerHaptic } from '@/utils/haptics';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
@@ -174,9 +174,7 @@ export function SwipeableTaskRow({
     (detached, wasDetached) => {
       if (detached && !wasDetached) {
         runOnJS(fireDetachHaptic)();
-        dropletPop.value = withSpring(1.14, { damping: 9, stiffness: 320 }, () => {
-          dropletPop.value = withSpring(1, { damping: 14, stiffness: 260 });
-        });
+        dropletPop.value = withTiming(1, { duration: 120 });
       }
     }
   );
@@ -210,7 +208,7 @@ export function SwipeableTaskRow({
 
   const closeRow = () => {
     setRevealedSide(null);
-    translateX.value = withSpring(0, { damping: 18, stiffness: 240 });
+    translateX.value = withTiming(0, { duration: 180, easing: Easing.out(Easing.cubic) });
   };
 
   const panResponder = useMemo(
@@ -249,7 +247,10 @@ export function SwipeableTaskRow({
           // Moderate swipe snaps open showing detached trash droplet
           if (absX >= 58) {
             const target = dir * REVEAL_REST_OFFSET;
-            translateX.value = withSpring(target, { damping: 17, stiffness: 240 });
+            translateX.value = withTiming(target, {
+              duration: 180,
+              easing: Easing.out(Easing.cubic),
+            });
             setRevealedSide(dir < 0 ? 'right' : 'left');
             return;
           }
@@ -260,9 +261,9 @@ export function SwipeableTaskRow({
           setIsDragging(false);
           if (Math.abs(translateX.value) >= 58) {
             const dir = translateX.value < 0 ? -1 : 1;
-            translateX.value = withSpring(dir * REVEAL_REST_OFFSET, {
-              damping: 17,
-              stiffness: 240,
+            translateX.value = withTiming(dir * REVEAL_REST_OFFSET, {
+              duration: 180,
+              easing: Easing.out(Easing.cubic),
             });
             setRevealedSide(dir < 0 ? 'right' : 'left');
           } else {
@@ -391,9 +392,9 @@ export function SwipeableTaskRow({
               style={({ pressed }) => [
                 styles.trashHitCircle,
                 isWeb &&
-                  ({
-                    outlineStyle: 'none',
-                  } as object),
+                ({
+                  outlineStyle: 'none',
+                } as object),
                 pressed && { transform: [{ scale: 0.9 }], opacity: 0.85 },
               ]}
               accessibilityLabel="Delete task"

@@ -1,66 +1,86 @@
-import { Platform } from 'react-native';
+import { Platform, TextStyle } from 'react-native';
 
+/**
+ * Pawly Apple HIG Design System Tokens (React Native + TypeScript).
+ * Strictly follows iOS semantic color hierarchy, >= 44pt touch targets,
+ * clean contrast, and non-bleeding native shadows.
+ */
 export const PawlyColors = {
-  // Primary Orange Scale (Main active softened to #F7A464 for comfortable viewing)
-  primary: '#F7A464',
-  primaryPressed: '#F59245',
-  primary50: '#FDE9DA',
-  primary100: '#FCDBC1',
-  primary200: '#FAC9A2',
-  primary300: '#F8B683',
-  primary400: '#F7A464',
-  primary500: '#F59245',
-
-  // Neutral Scale (10% -> 50%)
-  neutral10: '#FFFFFF',
-  neutral20: '#F5F4F6',
-  neutral30: '#E7E6EA',
-  neutral40: '#D6D5DC',
-  neutral50: '#888789',
-
-  // Semantic Aliases
-  background: '#FFFFFF',
-  surface: '#FFFFFF',
-  surfaceMuted: '#F5F4F6',
-  surfaceWarm: '#FDE9DA',
-  border: '#E7E6EA',
-  borderWarm: '#FAC9A2',
-
-  // Gradients
-  gradient: ['#F7A464', '#F8B683', '#FCDBC1', '#FFFFFF'] as const,
-  splashGradient: ['#FDE9DA', '#F8B683', '#F7A464'] as const,
-  primarySoft: '#FDE9DA',
+  // Brand Orange Accent
+  primary: '#F59245',
+  primaryPressed: '#D97224',
+  primarySoft: '#F9B27A',
+  primaryTintLight: 'rgba(245, 146, 69, 0.14)',
+  primaryTintDark: 'rgba(245, 146, 69, 0.22)',
+  primary50: '#FFF4EB',
+  primary100: '#FDE6D4',
+  primary200: '#FBD2B2',
+  primary300: '#F8BC8C',
+  primary400: '#F6A566',
+  primary500: '#E67C2E',
+  primary700: '#B85A18',
   primaryTextOn: '#FFFFFF',
-  inkDark: '#1E1D20',
 
-  // Typography
-  textPrimary: '#1E1D20',
-  textSecondary: '#68676B',
-  textMuted: '#888789',
+  // iOS Grouped Semantic Light Palette
+  background: '#F2F2F7',
+  systemBackground: '#FFFFFF',
+  surface: '#FFFFFF',
+  surfaceMuted: '#EFEFF4',
+  surfaceWarm: '#FFF6EE',
+  border: 'rgba(60, 60, 67, 0.12)',
+  borderWarm: 'rgba(245, 146, 69, 0.34)',
 
-  // Semantic Status ONLY
-  vetVerifiedBg: '#EBFBEE',
-  vetVerifiedText: '#2B8A3E',
-  ownerEnteredBg: '#F5F4F6',
-  ownerEnteredText: '#68676B',
-  lostBg: '#FFF0F0',
-  lostBorder: '#E5484D',
-  lostText: '#E5484D',
+  // Text & Ink
+  inkDark: '#1C1C1E',
+  textPrimary: '#1C1C1E',
+  textSecondary: '#636366',
+  textMuted: '#8E8E93',
+  neutral20: '#F2F2F7',
+  neutral30: '#E5E5EA',
+  neutral40: '#D1D1D6',
+  neutral50: '#AEAEB2',
 
-  // Multi-Pet Identification Accents
+  // Semantic Status (always paired with icon + text label)
+  lostBg: 'rgba(255, 59, 48, 0.12)',
+  lostText: '#D70015',
+  lostBorder: '#FF3B30',
+  vetVerifiedBg: 'rgba(52, 199, 89, 0.13)',
+  vetVerifiedText: '#1F8A3B',
+  ownerEnteredText: '#636366',
+  warningBg: 'rgba(255, 149, 0, 0.14)',
+  warningText: '#B86200',
+  infoBg: 'rgba(0, 122, 255, 0.12)',
+  infoText: '#0066D6',
+
+  // Pet Identity Accents
   petAccents: {
-    bo: '#F7A464',
-    mit: '#F59245',
-    soc: '#F8B683',
+    bo: '#F59245',
+    mit: '#34C759',
+    soc: '#AF52DE',
+    corgi: '#F59245',
+    golden: '#34C759',
+    poodle: '#AF52DE',
+    cat: '#007AFF',
   },
-  accentPalette: ['#F7A464', '#F59245', '#F8B683', '#FAC9A2', '#1E1D20', '#888789'] as const,
+  accentPalette: ['#F59245', '#34C759', '#AF52DE', '#007AFF', '#FF2D55', '#5AC8FA'],
+} as const;
+
+export const PawlyLayout = {
+  minTouchTarget: 44,
+  tabletBreakpoint: 768,
+  maxContentWidth: 680,
+  maxSheetWidth: 540,
+  horizontalGutter: 16,
+  tabletGutter: 24,
 } as const;
 
 export const PawlyRadius = {
-  sm: 12,
-  md: 16,
-  card: 22,
-  cardLg: 26,
+  sm: 10,
+  md: 12,
+  card: 14,
+  cardLg: 16,
+  lg: 20,
+  sheet: 28,
   pill: 999,
 } as const;
 
@@ -71,147 +91,110 @@ export const PawlySpacing = {
   lg: 16,
   xl: 20,
   xxl: 24,
+  xxxl: 32,
 } as const;
 
-export const LiquidGlassStyles = {
-  bar: Platform.select({
-    web: {
-      backgroundImage:
-        'linear-gradient(135deg, rgba(255, 255, 255, 0.85), rgba(253, 233, 218, 0.55))',
-      borderWidth: 1,
-      borderColor: 'rgba(255, 255, 255, 0.7)',
-      WebkitBackdropFilter: 'blur(16px)',
-      backdropFilter: 'blur(16px)',
-      boxShadow: '0px 10px 28px rgba(30, 29, 32, 0.09)',
-    } as object,
-    default: {
-      backgroundColor: 'rgba(255, 255, 255, 0.9)',
-      borderWidth: 1,
-      borderColor: '#E7E6EA',
-      shadowColor: '#1E1D20',
-      shadowOffset: { width: 0, height: 8 },
-      shadowOpacity: 0.09,
-      shadowRadius: 16,
-      elevation: 6,
-    },
-  }),
-  onOrange: Platform.select({
-    web: {
-      backgroundImage:
-        'linear-gradient(135deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.14))',
-      borderWidth: 1,
-      borderColor: 'rgba(255, 255, 255, 0.48)',
-      WebkitBackdropFilter: 'blur(14px)',
-      backdropFilter: 'blur(14px)',
-      boxShadow: '0px 6px 16px rgba(30, 29, 32, 0.08)',
-    } as object,
-    default: {
-      backgroundColor: 'rgba(255, 255, 255, 0.24)',
-      borderWidth: 1,
-      borderColor: 'rgba(255, 255, 255, 0.48)',
-    },
-  }),
-  searchPill: Platform.select({
-    web: {
-      backgroundImage:
-        'linear-gradient(135deg, rgba(255, 255, 255, 0.96), rgba(255, 255, 255, 0.88))',
-      borderWidth: 1,
-      borderColor: 'rgba(255, 255, 255, 0.85)',
-      WebkitBackdropFilter: 'blur(14px)',
-      backdropFilter: 'blur(14px)',
-      boxShadow: '0px 8px 22px rgba(30, 29, 32, 0.08)',
-    } as object,
-    default: {
-      backgroundColor: '#FFFFFF',
-      borderWidth: 1,
-      borderColor: '#E7E6EA',
-      shadowColor: '#1E1D20',
-      shadowOffset: { width: 0, height: 6 },
-      shadowOpacity: 0.08,
-      shadowRadius: 14,
-      elevation: 4,
-    },
-  }),
-  card: Platform.select({
-    web: {
-      backgroundImage:
-        'linear-gradient(145deg, rgba(255, 255, 255, 0.94), rgba(253, 233, 218, 0.36))',
-      borderWidth: 1,
-      borderColor: 'rgba(255, 255, 255, 0.85)',
-      WebkitBackdropFilter: 'blur(16px)',
-      backdropFilter: 'blur(16px)',
-      boxShadow: '0px 10px 26px rgba(30, 29, 32, 0.08)',
-    } as object,
-    default: {
-      backgroundColor: '#FFFFFF',
-      borderWidth: 1,
-      borderColor: '#E7E6EA',
-      shadowColor: '#1E1D20',
-      shadowOffset: { width: 0, height: 6 },
-      shadowOpacity: 0.08,
-      shadowRadius: 14,
-      elevation: 4,
-    },
-  }),
-} as const;
+/**
+ * Apple HIG Semantic Typography Scale.
+ * Uses Regular/Medium/Semibold/Bold only (no Ultralight/Thin/Light).
+ */
+export const PawlyTypography: Record<string, TextStyle> = {
+  largeTitle: { fontSize: 32, lineHeight: 38, fontWeight: '700', letterSpacing: -0.4 },
+  title1: { fontSize: 26, lineHeight: 32, fontWeight: '700', letterSpacing: -0.3 },
+  title2: { fontSize: 22, lineHeight: 28, fontWeight: '700', letterSpacing: -0.25 },
+  title3: { fontSize: 19, lineHeight: 24, fontWeight: '600', letterSpacing: -0.2 },
+  headline: { fontSize: 17, lineHeight: 22, fontWeight: '600', letterSpacing: -0.15 },
+  body: { fontSize: 16, lineHeight: 22, fontWeight: '400', letterSpacing: -0.1 },
+  callout: { fontSize: 15, lineHeight: 20, fontWeight: '500', letterSpacing: -0.1 },
+  subheadline: { fontSize: 14, lineHeight: 19, fontWeight: '400' },
+  footnote: { fontSize: 13, lineHeight: 18, fontWeight: '500' },
+  caption1: { fontSize: 12, lineHeight: 16, fontWeight: '500' },
+  caption2: { fontSize: 11, lineHeight: 14, fontWeight: '600', letterSpacing: 0.1 },
+};
 
 export const PawlyShadow = {
+  // Content-layer cards in iOS InsetGrouped style stay flat and crisp without heavy shadows
   card: Platform.select({
-    web: {
-      boxShadow: '0px 8px 24px rgba(30, 29, 32, 0.08)',
-    } as object,
-    default: {
-      shadowColor: '#1E1D20',
-      shadowOffset: { width: 0, height: 6 },
-      shadowOpacity: 0.08,
-      shadowRadius: 14,
-      elevation: 4,
-    },
+    web: {} as object,
+    ios: {},
+    android: { elevation: 0 },
   }),
   floating: Platform.select({
     web: {
-      boxShadow: '0px 12px 28px rgba(30, 29, 32, 0.16)',
+      boxShadow: '0px 10px 28px rgba(28, 28, 30, 0.14)',
     } as object,
-    default: {
-      shadowColor: '#1E1D20',
+    ios: {
+      shadowColor: '#000000',
       shadowOffset: { width: 0, height: 8 },
-      shadowOpacity: 0.16,
+      shadowOpacity: 0.14,
       shadowRadius: 18,
-      elevation: 7,
+    },
+    android: {
+      elevation: 6,
     },
   }),
+} as const;
+
+/**
+ * Kept for temporary compatibility while Clusters 2–4 migrate to PawlyPrimitives.
+ */
+export const LiquidGlassStyles = {
+  bar: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 0.5,
+    borderColor: PawlyColors.border,
+  },
+  onOrange: {
+    backgroundColor: 'rgba(255, 255, 255, 0.22)',
+    borderWidth: 0.5,
+    borderColor: 'rgba(255, 255, 255, 0.4)',
+  },
+  searchPill: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 0.5,
+    borderColor: PawlyColors.border,
+  },
+  card: {
+    backgroundColor: '#FFFFFF',
+  },
 } as const;
 
 export function getPawlyPalette(mode: 'light' | 'dark' = 'light') {
   if (mode === 'dark') {
     return {
       mode: 'dark' as const,
-      background: '#0E0E11',
-      surface: '#17171C',
-      surfaceMuted: '#222228',
-      surfaceWarm: 'rgba(247, 164, 100, 0.16)',
-      border: '#2B2B34',
-      textPrimary: '#F5F4F6',
-      textSecondary: '#A8A7AE',
-      textMuted: '#78777E',
-      inkDark: '#F5F4F6',
+      background: '#000000',
+      systemBackground: '#000000',
+      surface: '#1C1C1E',
+      surfaceMuted: '#2C2C2E',
+      surfaceWarm: 'rgba(245, 146, 69, 0.16)',
+      border: 'rgba(84, 84, 88, 0.45)',
+      separator: 'rgba(84, 84, 88, 0.45)',
+      textPrimary: '#FFFFFF',
+      textSecondary: '#AEAEB2',
+      textMuted: '#8E8E93',
+      inkDark: '#FFFFFF',
       primary: PawlyColors.primary,
       primaryPressed: PawlyColors.primaryPressed,
-      primary50: 'rgba(247, 164, 100, 0.16)',
-      lostBg: 'rgba(229, 72, 77, 0.14)',
-      lostText: '#FF7D85',
-      lostBorder: PawlyColors.lostBorder,
-      vetVerifiedBg: 'rgba(43, 138, 62, 0.16)',
-      vetVerifiedText: '#6CE085',
+      primary50: 'rgba(245, 146, 69, 0.18)',
+      lostBg: 'rgba(255, 69, 58, 0.18)',
+      lostText: '#FF6961',
+      lostBorder: '#FF453A',
+      vetVerifiedBg: 'rgba(48, 209, 88, 0.18)',
+      vetVerifiedText: '#30D158',
+      chromeBg: 'rgba(28, 28, 30, 0.94)',
+      chromeBorder: 'rgba(255, 255, 255, 0.12)',
     };
   }
   return {
     mode: 'light' as const,
     background: PawlyColors.background,
+    systemBackground: PawlyColors.systemBackground,
     surface: PawlyColors.surface,
     surfaceMuted: PawlyColors.surfaceMuted,
     surfaceWarm: PawlyColors.surfaceWarm,
     border: PawlyColors.border,
+    separator: PawlyColors.border,
     textPrimary: PawlyColors.textPrimary,
     textSecondary: PawlyColors.textSecondary,
     textMuted: PawlyColors.textMuted,
@@ -224,13 +207,17 @@ export function getPawlyPalette(mode: 'light' | 'dark' = 'light') {
     lostBorder: PawlyColors.lostBorder,
     vetVerifiedBg: PawlyColors.vetVerifiedBg,
     vetVerifiedText: PawlyColors.vetVerifiedText,
+    chromeBg: 'rgba(255, 255, 255, 0.94)',
+    chromeBorder: 'rgba(60, 60, 67, 0.12)',
   };
 }
 
 export const PawlyTheme = {
   colors: PawlyColors,
+  layout: PawlyLayout,
   radius: PawlyRadius,
   spacing: PawlySpacing,
+  typography: PawlyTypography,
   shadow: PawlyShadow,
   glass: LiquidGlassStyles,
 } as const;

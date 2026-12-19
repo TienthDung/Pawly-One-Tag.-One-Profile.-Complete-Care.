@@ -1,4 +1,3 @@
-/* Lucian UX/UI Prompt #039 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#039 */
 import React, { useEffect, useState } from 'react';
 import {
   LayoutChangeEvent,
@@ -12,11 +11,11 @@ import {
   ViewStyle,
 } from 'react-native';
 import Animated, {
+  Easing,
   FadeInDown,
   useAnimatedStyle,
   useSharedValue,
-  withSequence,
-  withSpring,
+  withTiming,
 } from 'react-native-reanimated';
 import { getPawlyPalette, PawlyColors, PawlyRadius, PawlyShadow } from '@/constants/theme';
 import { usePetStore } from '@/store/usePetStore';
@@ -48,11 +47,12 @@ export function SpringPressable({
   onLongPress,
   ...rest
 }: SpringPressableProps) {
-  const scaleX = useSharedValue(1);
-  const scaleY = useSharedValue(1);
+  const scale = useSharedValue(1);
+  const opacity = useSharedValue(1);
 
   const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scaleX: scaleX.value }, { scaleY: scaleY.value }],
+    opacity: opacity.value,
+    transform: [{ scale: scale.value }],
   }));
 
   return (
@@ -60,46 +60,32 @@ export function SpringPressable({
       {...rest}
       delayLongPress={delayLongPress}
       onPressIn={(e) => {
-        if (droplet) {
-          // Volume-conserving liquid droplet squash (wider X, flatter Y)
-          scaleX.value = withSpring(1 + (1 - scaleTo) * 0.72, {
-            damping: 14,
-            stiffness: 340,
-          });
-          scaleY.value = withSpring(scaleTo - 0.015, {
-            damping: 14,
-            stiffness: 340,
-          });
-        } else {
-          scaleX.value = withSpring(scaleTo, { damping: 18, stiffness: 320 });
-          scaleY.value = withSpring(scaleTo, { damping: 18, stiffness: 320 });
-        }
+        const targetScale = droplet ? Math.max(scaleTo, 0.975) : scaleTo;
+        scale.value = withTiming(targetScale, {
+          duration: 90,
+          easing: Easing.out(Easing.cubic),
+        });
+        opacity.value = withTiming(0.88, {
+          duration: 90,
+          easing: Easing.out(Easing.cubic),
+        });
         onPressIn?.(e);
       }}
       onLongPress={(e) => {
         if (hapticOnLongPress) {
           triggerHaptic(hapticKind);
-          // Juicy droplet swell pulse on long-press haptic cue
-          scaleX.value = withSequence(
-            withSpring(1.045, { damping: 10, stiffness: 360 }),
-            withSpring(0.98, { damping: 12, stiffness: 280 })
-          );
-          scaleY.value = withSequence(
-            withSpring(1.045, { damping: 10, stiffness: 360 }),
-            withSpring(0.98, { damping: 12, stiffness: 280 })
-          );
         }
         onLongPress?.(e);
       }}
       onPressOut={(e) => {
-        if (droplet) {
-          // Elastic water-droplet jelly rebound
-          scaleX.value = withSpring(1, { damping: 9.5, stiffness: 310, mass: 0.72 });
-          scaleY.value = withSpring(1, { damping: 9.5, stiffness: 310, mass: 0.72 });
-        } else {
-          scaleX.value = withSpring(1, { damping: 16, stiffness: 280 });
-          scaleY.value = withSpring(1, { damping: 16, stiffness: 280 });
-        }
+        scale.value = withTiming(1, {
+          duration: 120,
+          easing: Easing.out(Easing.cubic),
+        });
+        opacity.value = withTiming(1, {
+          duration: 120,
+          easing: Easing.out(Easing.cubic),
+        });
         onPressOut?.(e);
       }}
       style={[
@@ -127,9 +113,12 @@ interface StaggerCardProps {
 }
 
 export function StaggerCard({ children, index = 0, style }: StaggerCardProps) {
+  if (Platform.OS === 'android') {
+    return <View style={style}>{children}</View>;
+  }
   return (
     <Animated.View
-      entering={FadeInDown.delay(index * 45).duration(340).springify().damping(18)}
+      entering={FadeInDown.delay(Math.min(index * 25, 100)).duration(160)}
       style={style}
     >
       {children}
@@ -150,8 +139,7 @@ interface SlidingPillTabsProps<T extends string> {
 }
 
 /**
- * Ported from Lucian UX/UI Prompt #039 (Sliding pill tabs)
- * Spring-animated pill stretches and glides to the active segment.
+ * Apple HIG Segmented Pill Tabs with smooth non-bouncy slide.
  */
 export function SlidingPillTabs<T extends string>({
   options,
@@ -173,10 +161,9 @@ export function SlidingPillTabs<T extends string>({
 
   useEffect(() => {
     if (tabWidth > 0) {
-      translateX.value = withSpring(activeIndex * tabWidth, {
-        damping: 18,
-        stiffness: 220,
-        mass: 0.85,
+      translateX.value = withTiming(activeIndex * tabWidth, {
+        duration: 180,
+        easing: Easing.out(Easing.cubic),
       });
     }
   }, [activeIndex, tabWidth, translateX]);
@@ -197,21 +184,9 @@ export function SlidingPillTabs<T extends string>({
       style={[
         styles.pillContainer,
         {
-          backgroundColor: isDark
-            ? 'rgba(30, 30, 38, 0.76)'
-            : 'rgba(255, 255, 255, 0.82)',
-          borderColor: isDark
-            ? 'rgba(255, 255, 255, 0.14)'
-            : 'rgba(255, 255, 255, 0.92)',
+          backgroundColor: palette.surfaceMuted,
+          borderColor: palette.border,
         },
-        Platform.OS === 'web' &&
-          ({
-            WebkitBackdropFilter: 'blur(18px) saturate(165%)',
-            backdropFilter: 'blur(18px) saturate(165%)',
-            boxShadow: isDark
-              ? '0px 8px 20px rgba(0, 0, 0, 0.32), inset 0px 1px 0px rgba(255, 255, 255, 0.1)'
-              : '0px 6px 18px rgba(30, 29, 32, 0.06), inset 0px 1px 0px rgba(255, 255, 255, 0.9)',
-          } as object),
         style,
       ]}
       onLayout={handleLayout}

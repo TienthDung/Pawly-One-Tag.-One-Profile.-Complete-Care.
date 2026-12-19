@@ -140,13 +140,8 @@ export function TopSheetSlide({
             {
               backgroundColor: isDark
                 ? 'rgba(0, 0, 0, 0.56)'
-                : 'rgba(22, 22, 28, 0.22)',
+                : 'rgba(0, 0, 0, 0.34)',
             },
-            Platform.OS === 'web' &&
-              ({
-                WebkitBackdropFilter: 'blur(10px)',
-                backdropFilter: 'blur(10px)',
-              } as object),
             backdropAnimStyle,
           ]}
         >
@@ -166,31 +161,31 @@ export function TopSheetSlide({
             styles.sheetContainer,
             {
               marginTop: sheetTopGap,
-              backgroundColor: isDark ? '#141418' : '#F3F3F7',
+              backgroundColor: palette.background,
             },
-            Platform.OS === 'web' &&
-              ({
-                boxShadow: isDark
-                  ? '0px -12px 36px rgba(0, 0, 0, 0.55)'
-                  : '0px -10px 32px rgba(22, 22, 28, 0.14)',
-              } as object),
             sheetAnimStyle,
           ]}
         >
-          {/* Header Bar: Circular Glass X (Left) | Title (Center) | Circular Check (Right) */}
+          {/* iOS Grabber Pill (36×5pt) */}
+          <View style={{ alignItems: 'center', paddingTop: 8, paddingBottom: 2 }}>
+            <View
+              style={{
+                width: 36,
+                height: 5,
+                borderRadius: 2.5,
+                backgroundColor: isDark
+                  ? 'rgba(255, 255, 255, 0.24)'
+                  : 'rgba(60, 60, 67, 0.22)',
+              }}
+            />
+          </View>
+          {/* Header Bar: Circular X (Left) | Title (Center) | Circular Check (Right) */}
           <View
             style={[
               styles.headerBar,
               {
-                backgroundColor: isDark
-                  ? 'rgba(28, 28, 34, 0.72)'
-                  : 'rgba(243, 243, 247, 0.78)',
+                backgroundColor: palette.background,
               },
-              Platform.OS === 'web' &&
-                ({
-                  WebkitBackdropFilter: 'blur(18px) saturate(180%)',
-                  backdropFilter: 'blur(18px) saturate(180%)',
-                } as object),
             ]}
           >
             <Pressable
@@ -202,23 +197,10 @@ export function TopSheetSlide({
                 styles.circleBtn,
                 styles.closeCircle,
                 {
-                  backgroundColor: isDark
-                    ? 'rgba(255, 255, 255, 0.12)'
-                    : 'rgba(255, 255, 255, 0.92)',
-                  borderColor: isDark
-                    ? 'rgba(255, 255, 255, 0.18)'
-                    : 'rgba(255, 255, 255, 0.98)',
+                  backgroundColor: palette.surface,
+                  borderColor: palette.border,
                 },
-                Platform.OS === 'web' &&
-                  ({
-                    outlineStyle: 'none',
-                    WebkitBackdropFilter: 'blur(16px)',
-                    backdropFilter: 'blur(16px)',
-                    boxShadow: isDark
-                      ? '0px 4px 12px rgba(0, 0, 0, 0.3)'
-                      : '0px 4px 14px rgba(22, 22, 28, 0.08)',
-                  } as object),
-                pressed && { transform: [{ scale: 0.92 }], opacity: 0.8 },
+                pressed && { opacity: 0.72 },
               ]}
               hitSlop={8}
               accessibilityRole="button"

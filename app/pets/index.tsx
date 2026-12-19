@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { router } from 'expo-router';
-import { Archive, ChevronRight, Search } from 'lucide-react-native';
+import { router, type Href } from 'expo-router';
+import { Archive, ChevronRight, Plus, Search } from 'lucide-react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { PushScreenSlide } from '@/components/FullScreenSlide';
 import { PetAvatar } from '@/components/PetAvatar';
@@ -25,6 +25,17 @@ export default function PetsIndexScreen() {
       <ScreenHeader
         title="My Pets"
         subtitle={`${pets.filter((p) => !p.archived).length} active profiles`}
+        rightElement={
+          <SpringPressable
+            onPress={() => router.push('/pets/new' as Href)}
+            style={styles.addBtn}
+            accessibilityRole="button"
+            accessibilityLabel="Add Pet"
+          >
+            <Plus size={15} color="#FFFFFF" strokeWidth={2.5} />
+            <Text style={styles.addBtnText}>Add Pet</Text>
+          </SpringPressable>
+        }
       />
 
       <ScrollView contentContainerStyle={styles.content}>
@@ -124,5 +135,20 @@ const styles = StyleSheet.create({
     height: 32,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  addBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: PawlyColors.primary,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: PawlyRadius.pill,
+    minHeight: 36,
+  },
+  addBtnText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700',
   },
 });

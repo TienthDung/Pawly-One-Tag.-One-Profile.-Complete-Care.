@@ -1,9 +1,10 @@
 import React, { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, {
+  Easing,
   useAnimatedStyle,
   useSharedValue,
-  withSpring,
+  withTiming,
 } from 'react-native-reanimated';
 import { getPawlyPalette, PawlyColors } from '@/constants/theme';
 import { usePetStore } from '@/store/usePetStore';
@@ -31,9 +32,9 @@ export function CareProgressStrip({
   const progress = useSharedValue(targetRatio);
 
   useEffect(() => {
-    progress.value = withSpring(targetRatio, {
-      damping: 18,
-      stiffness: 200,
+    progress.value = withTiming(targetRatio, {
+      duration: 200,
+      easing: Easing.out(Easing.cubic),
     });
   }, [targetRatio, progress]);
 

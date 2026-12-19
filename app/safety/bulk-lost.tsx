@@ -70,23 +70,8 @@ function BulkLostForm() {
 
   return (
     <View style={[styles.screen, { backgroundColor: palette.background }]}>
-      <ScreenHeader
-        title="Report Lost"
-        subtitle="Select missing pet(s) and confirm with owner PIN"
-      />
+      <ScreenHeader title="Report Lost" />
       <ScrollView contentContainerStyle={styles.content}>
-        <View
-          style={[
-            styles.warnBanner,
-            { backgroundColor: palette.lostBg, borderColor: '#FAD4D6' },
-          ]}
-        >
-          <AlertTriangle size={20} color={palette.lostText} />
-          <Text style={[styles.warnText, { color: palette.lostText }]}>
-            Selected pets will immediately unlock emergency contact & live GPS alert on their Smart Tags.
-          </Text>
-        </View>
-
         <View style={styles.list}>
           {activePets.map((pet) => {
             const checked = selectedIds.includes(pet.id);

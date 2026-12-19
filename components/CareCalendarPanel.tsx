@@ -1,13 +1,12 @@
-/* Lucian UX/UI Prompt #431 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#431 */
 import React, { useEffect, useMemo, useState } from 'react';
-import { LayoutChangeEvent, StyleSheet, Text, View } from 'react-native';
+import { LayoutChangeEvent, Platform, StyleSheet, Text, View } from 'react-native';
 import Animated, {
+  Easing,
   FadeInLeft,
   FadeInRight,
-  LinearTransition,
   useAnimatedStyle,
   useSharedValue,
-  withSpring,
+  withTiming,
 } from 'react-native-reanimated';
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { SpringPressable } from '@/components/MotionPrimitives';
@@ -72,8 +71,7 @@ interface CareCalendarPanelProps {
 }
 
 /**
- * Clean floating Sun–Sat Week Strip (matching reference calendar pill aesthetic)
- * with optional expandable Month Grid ported from Lucian UX/UI Prompt #431.
+ * Apple Calendar-style Sun–Sat Week Strip with expandable Month Grid.
  */
 export function CareCalendarPanel({
   selectedDate,
@@ -177,11 +175,11 @@ export function CareCalendarPanel({
     if (mode === 'month' && colWidth > 0 && activeCell) {
       const targetX = activeCell.col * colWidth + (colWidth - CIRCLE_SIZE) / 2;
       const targetY = activeCell.row * CELL_HEIGHT + (CELL_HEIGHT - CIRCLE_SIZE) / 2 - 2;
-      selX.value = withSpring(targetX, { damping: 16, stiffness: 220, mass: 0.85 });
-      selY.value = withSpring(targetY, { damping: 16, stiffness: 220, mass: 0.85 });
-      selScale.value = withSpring(1, { damping: 15, stiffness: 240 });
+      selX.value = withTiming(targetX, { duration: 180, easing: Easing.out(Easing.cubic) });
+      selY.value = withTiming(targetY, { duration: 180, easing: Easing.out(Easing.cubic) });
+      selScale.value = withTiming(1, { duration: 150, easing: Easing.out(Easing.cubic) });
     } else {
-      selScale.value = withSpring(0, { damping: 18, stiffness: 240 });
+      selScale.value = withTiming(0, { duration: 140, easing: Easing.in(Easing.cubic) });
     }
   }, [mode, colWidth, activeCell?.col, activeCell?.row, selX, selY, selScale]);
 
@@ -218,10 +216,7 @@ export function CareCalendarPanel({
   const todayAccent = isDark ? PawlyColors.primary : PawlyColors.primaryPressed;
 
   return (
-    <Animated.View
-      layout={LinearTransition.springify().damping(19).stiffness(210)}
-      style={styles.wrapper}
-    >
+    <View style={styles.wrapper}>
       {/* Subtle Top Meta Bar */}
       <View style={styles.metaRow}>
         <Text style={[styles.monthText, { color: palette.textSecondary }]}>
@@ -264,7 +259,11 @@ export function CareCalendarPanel({
       {mode === 'week' ? (
         <Animated.View
           key={`wk-${weekKey}`}
-          entering={(slideDir === 'right' ? FadeInRight : FadeInLeft).duration(220)}
+          entering={
+            Platform.OS === 'android'
+              ? undefined
+              : (slideDir === 'right' ? FadeInRight : FadeInLeft).duration(180)
+          }
           style={styles.weekStripRow}
         >
           {weekDays.map((day) => {
@@ -426,7 +425,7 @@ export function CareCalendarPanel({
           </View>
         </View>
       )}
-    </Animated.View>
+    </View>
   );
 }
 

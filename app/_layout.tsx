@@ -28,12 +28,40 @@ export default function RootLayout() {
         <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
         <Stack.Screen name="pets/index" />
         <Stack.Screen name="pets/[id]" />
-        <Stack.Screen name="pets/new" />
+        <Stack.Screen
+          name="pets/new"
+          options={{
+            presentation: 'transparentModal',
+            animation: 'none',
+            contentStyle: { backgroundColor: 'transparent' },
+          }}
+        />
         <Stack.Screen name="health/[recordId]" />
-        <Stack.Screen name="health/add" />
+        <Stack.Screen
+          name="health/add"
+          options={{
+            presentation: 'transparentModal',
+            animation: 'none',
+            contentStyle: { backgroundColor: 'transparent' },
+          }}
+        />
         <Stack.Screen name="health/pet/[petId]" />
-        <Stack.Screen name="care/task-form" />
-        <Stack.Screen name="care/invite-family" />
+        <Stack.Screen
+          name="care/task-form"
+          options={{
+            presentation: 'transparentModal',
+            animation: 'none',
+            contentStyle: { backgroundColor: 'transparent' },
+          }}
+        />
+        <Stack.Screen
+          name="care/invite-family"
+          options={{
+            presentation: 'transparentModal',
+            animation: 'none',
+            contentStyle: { backgroundColor: 'transparent' },
+          }}
+        />
         <Stack.Screen name="safety/scan-qr" />
         <Stack.Screen name="safety/bulk-lost" />
         <Stack.Screen name="safety/public-preview" />

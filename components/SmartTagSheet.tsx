@@ -122,7 +122,7 @@ export function SmartTagSheet({ pet, onClose }: SmartTagSheetProps) {
         <View style={styles.backdrop}>
           <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
           <Animated.View
-            entering={SlideInDown.springify().damping(20).stiffness(195)}
+            entering={SlideInDown.duration(200)}
             style={[
               styles.sheet,
               PawlyShadow.floating,

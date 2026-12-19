@@ -15,7 +15,6 @@ import Animated, {
   runOnJS,
   useAnimatedStyle,
   useSharedValue,
-  withSpring,
   withTiming,
 } from 'react-native-reanimated';
 import { Check, ChevronsUpDown } from 'lucide-react-native';
@@ -81,30 +80,26 @@ export function PawlySelect<T extends string>({
           setAnchor({ x, y, width, height });
         }
       });
-      // Snappy water-bubble jelly bloom
-      scaleX.value = 0.54;
-      scaleY.value = 0.46;
-      translateY.value = -6;
+      scaleX.value = 0.94;
+      scaleY.value = 0.92;
+      translateY.value = -4;
       opacity.value = 0;
 
       opacity.value = withTiming(1, {
-        duration: 95,
+        duration: 120,
         easing: Easing.out(Easing.cubic),
       });
-      scaleX.value = withSpring(1, {
-        damping: 16,
-        stiffness: 460,
-        mass: 0.5,
+      scaleX.value = withTiming(1, {
+        duration: 140,
+        easing: Easing.out(Easing.cubic),
       });
-      scaleY.value = withSpring(1, {
-        damping: 15,
-        stiffness: 420,
-        mass: 0.52,
+      scaleY.value = withTiming(1, {
+        duration: 140,
+        easing: Easing.out(Easing.cubic),
       });
-      translateY.value = withSpring(0, {
-        damping: 18,
-        stiffness: 440,
-        mass: 0.5,
+      translateY.value = withTiming(0, {
+        duration: 140,
+        easing: Easing.out(Easing.cubic),
       });
     } else if (mounted) {
       opacity.value = withTiming(0, { duration: 80, easing: Easing.in(Easing.cubic) });
@@ -163,10 +158,7 @@ export function PawlySelect<T extends string>({
           />
         )}
         <Animated.View
-          entering={FadeInDown.delay(Math.min(idx * 10, 50))
-            .duration(115)
-            .springify()
-            .damping(18)}
+          entering={FadeInDown.delay(Math.min(idx * 10, 40)).duration(110)}
         >
           <Pressable
             onPress={() => {
@@ -280,22 +272,9 @@ export function PawlySelect<T extends string>({
                 left: anchor.width > 0 ? menuLeft : undefined,
                 top: anchor.y > 0 ? menuTop : '28%',
                 width: MENU_WIDTH,
-                backgroundColor: isDark
-                  ? 'rgba(38, 38, 44, 0.94)'
-                  : 'rgba(255, 255, 255, 0.94)',
-                borderColor: isDark
-                  ? 'rgba(255, 255, 255, 0.14)'
-                  : 'rgba(255, 255, 255, 0.98)',
+                backgroundColor: palette.surface,
+                borderColor: palette.border,
               },
-              Platform.OS === 'web' &&
-                ({
-                  transformOrigin: prefersBelow ? 'top right' : 'bottom right',
-                  WebkitBackdropFilter: 'blur(26px) saturate(190%)',
-                  backdropFilter: 'blur(26px) saturate(190%)',
-                  boxShadow: isDark
-                    ? '0px 18px 42px rgba(0, 0, 0, 0.52), 0px 0px 0px 1px rgba(255, 255, 255, 0.08)'
-                    : '0px 18px 42px rgba(22, 22, 28, 0.16), 0px 2px 8px rgba(22, 22, 28, 0.06)',
-                } as object),
               menuAnimStyle,
             ]}
           >

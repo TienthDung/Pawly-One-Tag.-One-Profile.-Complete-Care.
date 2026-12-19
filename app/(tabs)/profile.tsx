@@ -140,6 +140,8 @@ export default function ProfileTabScreen() {
     user.bio ?? 'Caring for Bo, Mit & Soc with daily routines and smart tag protection.'
   );
   const [draftPhone, setDraftPhone] = useState(user.emergencyPhone);
+  const [draftAvatarUri, setDraftAvatarUri] = useState<string | undefined>(user.avatarUri);
+  const [draftCoverUri, setDraftCoverUri] = useState<string | undefined>(user.coverUri);
 
   useEffect(() => {
     if (editModalOpen) {
@@ -150,6 +152,8 @@ export default function ProfileTabScreen() {
         user.bio ?? 'Caring for Bo, Mit & Soc with daily routines and smart tag protection.'
       );
       setDraftPhone(user.emergencyPhone);
+      setDraftAvatarUri(user.avatarUri);
+      setDraftCoverUri(user.coverUri);
     }
   }, [editModalOpen, user]);
 
@@ -198,7 +202,11 @@ export default function ProfileTabScreen() {
         quality: 0.75,
       });
       if (!result.canceled && result.assets[0]?.uri) {
-        updateUser({ [target]: result.assets[0].uri });
+        if (target === 'avatarUri') {
+          setDraftAvatarUri(result.assets[0].uri);
+        } else {
+          setDraftCoverUri(result.assets[0].uri);
+        }
       }
     } catch {
       Alert.alert(
@@ -221,18 +229,9 @@ export default function ProfileTabScreen() {
     setSwitchNotice(`Switched to ${account.displayName} (${account.email})`);
   };
 
-  const blurStep1 =
-    Platform.OS === 'web'
-      ? ({ WebkitBackdropFilter: 'blur(2.5px)', backdropFilter: 'blur(2.5px)' } as object)
-      : undefined;
-  const blurStep2 =
-    Platform.OS === 'web'
-      ? ({ WebkitBackdropFilter: 'blur(6px)', backdropFilter: 'blur(6px)' } as object)
-      : undefined;
-  const blurStep3 =
-    Platform.OS === 'web'
-      ? ({ WebkitBackdropFilter: 'blur(12px)', backdropFilter: 'blur(12px)' } as object)
-      : undefined;
+  const blurStep1 = undefined;
+  const blurStep2 = undefined;
+  const blurStep3 = undefined;
 
   const fadeColors =
     palette.mode === 'dark'
@@ -253,10 +252,7 @@ export default function ProfileTabScreen() {
           palette.background,
         ] as const);
 
-  const softOrbStyle =
-    Platform.OS === 'web'
-      ? ({ WebkitFilter: 'blur(20px)', filter: 'blur(20px)' } as object)
-      : undefined;
+  const softOrbStyle = undefined;
 
   const coverHeight = 224 + Math.max(insets.top, 14);
   const pawTopOffset = Math.max(insets.top, 14);
@@ -440,7 +436,11 @@ export default function ProfileTabScreen() {
                   style={[
                     styles.gearBtn,
                     PawlyShadow.card,
-                    { backgroundColor: palette.surface, borderColor: palette.border },
+                    {
+                      backgroundColor: palette.surface,
+                      borderColor: PawlyColors.primary,
+                      borderWidth: 1.5,
+                    },
                   ]}
                   accessibilityLabel="Open Settings"
                 >
@@ -460,14 +460,20 @@ export default function ProfileTabScreen() {
                     My Pets
                   </Text>
                   <SpringPressable onPress={() => router.push('/pets' as Href)}>
-                    <Text style={styles.linkText}>Manage</Text>
+                    <Text style={[styles.linkText, { color: palette.textSecondary }]}>
+                      Manage
+                    </Text>
                   </SpringPressable>
                 </View>
 
                 <ScrollView
                   horizontal
                   showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={styles.petsCarousel}
+                  style={{ marginHorizontal: -PawlySpacing.lg }}
+                  contentContainerStyle={[
+                    styles.petsCarousel,
+                    { paddingHorizontal: PawlySpacing.lg },
+                  ]}
                 >
                   {activePets.map((pet) => (
                     <SpringPressable
@@ -518,14 +524,20 @@ export default function ProfileTabScreen() {
                     Caregivers
                   </Text>
                   <SpringPressable onPress={() => setFamilyModalOpen(true)}>
-                    <Text style={styles.linkText}>See all</Text>
+                    <Text style={[styles.linkText, { color: palette.textSecondary }]}>
+                      See all
+                    </Text>
                   </SpringPressable>
                 </View>
 
                 <ScrollView
                   horizontal
                   showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={styles.petsCarousel}
+                  style={{ marginHorizontal: -PawlySpacing.lg }}
+                  contentContainerStyle={[
+                    styles.petsCarousel,
+                    { paddingHorizontal: PawlySpacing.lg },
+                  ]}
                 >
                   {familyMembers.map((member) => (
                     <SpringPressable
@@ -686,6 +698,82 @@ export default function ProfileTabScreen() {
               contentContainerStyle={styles.fullSheetContent}
               showsVerticalScrollIndicator={false}
             >
+              {/* Live Cover & Avatar Preview */}
+              <GlassSurface
+                variant="card"
+                borderRadius={20}
+                bordered={false}
+                contentStyle={styles.previewCard}
+              >
+                <Pressable
+                  onPress={() => handlePickImage('coverUri')}
+                  style={styles.previewCoverBox}
+                  accessibilityLabel="Preview and change cover photo"
+                >
+                  {draftCoverUri ? (
+                    <Image
+                      source={{ uri: draftCoverUri }}
+                      style={styles.previewCoverImg}
+                      resizeMode="cover"
+                    />
+                  ) : (
+                    <LinearGradient
+                      colors={['#EB8236', PawlyColors.primary500, PawlyColors.primary200]}
+                      start={{ x: 0.1, y: 0 }}
+                      end={{ x: 0.9, y: 1 }}
+                      style={StyleSheet.absoluteFill}
+                    />
+                  )}
+                  <View style={styles.previewCoverBadge}>
+                    <Camera size={12} color="#FFFFFF" />
+                    <Text style={styles.previewCoverBadgeText}>Cover</Text>
+                  </View>
+                </Pressable>
+
+                <View style={styles.previewBottomRow}>
+                  <Pressable
+                    onPress={() => handlePickImage('avatarUri')}
+                    style={[
+                      styles.previewAvatarWrap,
+                      { borderColor: palette.surface },
+                    ]}
+                    accessibilityLabel="Preview and change avatar"
+                  >
+                    {draftAvatarUri ? (
+                      <Image
+                        source={{ uri: draftAvatarUri }}
+                        style={styles.previewAvatarImg}
+                      />
+                    ) : (
+                      <LinearGradient
+                        colors={[PawlyColors.primary300, PawlyColors.primary500]}
+                        style={styles.previewAvatarImg}
+                      >
+                        <Text style={styles.previewInitials}>{initials}</Text>
+                      </LinearGradient>
+                    )}
+                    <View style={styles.previewAvatarCam}>
+                      <Camera size={11} color="#FFFFFF" />
+                    </View>
+                  </Pressable>
+
+                  <View style={{ flex: 1, paddingTop: 6 }}>
+                    <Text
+                      style={[styles.previewName, { color: palette.textPrimary }]}
+                      numberOfLines={1}
+                    >
+                      {draftName.trim() || user.displayName}
+                    </Text>
+                    <Text
+                      style={[styles.previewSub, { color: palette.textSecondary }]}
+                      numberOfLines={1}
+                    >
+                      {draftHousehold.trim() || user.householdName}
+                    </Text>
+                  </View>
+                </View>
+              </GlassSurface>
+
               <View style={styles.mediaRow}>
                 <SpringPressable
                   onPress={() => handlePickImage('avatarUri')}
@@ -707,9 +795,12 @@ export default function ProfileTabScreen() {
                 </SpringPressable>
               </View>
 
-              {(user.avatarUri || user.coverUri) && (
+              {(draftAvatarUri || draftCoverUri) && (
                 <SpringPressable
-                  onPress={() => updateUser({ avatarUri: undefined, coverUri: undefined })}
+                  onPress={() => {
+                    setDraftAvatarUri(undefined);
+                    setDraftCoverUri(undefined);
+                  }}
                   style={styles.resetMediaBtn}
                 >
                   <Text style={styles.resetMediaText}>Reset custom photos to Pawly default</Text>
@@ -838,6 +929,8 @@ export default function ProfileTabScreen() {
                     householdName: draftHousehold.trim() || user.householdName,
                     bio: draftBio.trim(),
                     emergencyPhone: draftPhone.trim() || user.emergencyPhone,
+                    avatarUri: draftAvatarUri,
+                    coverUri: draftCoverUri,
                   });
                   close();
                 }}
@@ -1041,7 +1134,7 @@ export default function ProfileTabScreen() {
               onPress={() => setSwitchSheetOpen(false)}
             />
             <Animated.View
-              entering={SlideInDown.springify().damping(20).stiffness(195)}
+              entering={SlideInDown.duration(200)}
               style={[
                 styles.sheetCard,
                 PawlyShadow.floating,
@@ -1101,13 +1194,13 @@ export default function ProfileTabScreen() {
                           <View
                             style={[
                               styles.roleTag,
-                              { backgroundColor: palette.surfaceMuted },
+                              { backgroundColor: PawlyColors.primary },
                             ]}
                           >
                             <Text
                               style={[
                                 styles.roleTagText,
-                                { color: palette.textSecondary },
+                                { color: '#FFFFFF' },
                               ]}
                             >
                               {acc.role}
@@ -1606,6 +1699,84 @@ const styles = StyleSheet.create({
   mediaBtnText: {
     fontSize: 13,
     fontWeight: '600',
+  },
+  previewCard: {
+    overflow: 'hidden',
+    paddingBottom: 12,
+  },
+  previewCoverBox: {
+    height: 112,
+    width: '100%',
+    position: 'relative',
+    overflow: 'hidden',
+  },
+  previewCoverImg: {
+    width: '100%',
+    height: '100%',
+  },
+  previewCoverBadge: {
+    position: 'absolute',
+    right: 10,
+    top: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 12,
+    backgroundColor: 'rgba(20, 20, 22, 0.45)',
+  },
+  previewCoverBadgeText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
+  previewBottomRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 14,
+  },
+  previewAvatarWrap: {
+    marginTop: -30,
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    borderWidth: 3,
+    position: 'relative',
+  },
+  previewAvatarImg: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 31,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  previewInitials: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: '#FFFFFF',
+  },
+  previewAvatarCam: {
+    position: 'absolute',
+    right: -2,
+    bottom: -2,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: PawlyColors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+  },
+  previewName: {
+    fontSize: 15.5,
+    fontWeight: '700',
+  },
+  previewSub: {
+    fontSize: 12,
+    marginTop: 1,
   },
   resetMediaBtn: {
     alignSelf: 'center',

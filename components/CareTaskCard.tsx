@@ -1,12 +1,10 @@
-/* Lucian UX/UI Prompt #014 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#014 */
 import React, { useEffect, useState } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import Animated, {
+  Easing,
   FadeIn,
-  LinearTransition,
   useAnimatedStyle,
   useSharedValue,
-  withSpring,
   withTiming,
 } from 'react-native-reanimated';
 import {
@@ -71,8 +69,8 @@ export function CareTaskCard({
   const ringScale = useSharedValue(1);
 
   useEffect(() => {
-    strikeProgress.value = withTiming(allDone ? 1 : 0, { duration: 240 });
-    ringScale.value = withSpring(allDone ? 1.06 : 1, { damping: 14, stiffness: 260 });
+    strikeProgress.value = withTiming(allDone ? 1 : 0, { duration: 200 });
+    ringScale.value = withTiming(1, { duration: 150, easing: Easing.out(Easing.cubic) });
   }, [allDone, strikeProgress, ringScale]);
 
   const strikeStyle = useAnimatedStyle(() => ({
@@ -84,21 +82,7 @@ export function CareTaskCard({
     transform: [{ scale: ringScale.value }],
   }));
 
-  const cardBg = allDone
-    ? isDark
-      ? 'rgba(26, 26, 32, 0.66)'
-      : 'rgba(255, 255, 255, 0.58)'
-    : isDark
-    ? 'rgba(32, 32, 40, 0.80)'
-    : 'rgba(255, 255, 255, 0.76)';
-
-  const cardBorder = allDone
-    ? palette.border
-    : isUrgent
-    ? isDark
-      ? '#553621'
-      : PawlyColors.borderWarm
-    : palette.border;
+  const cardBg = allDone ? palette.surfaceMuted : palette.surface;
 
   const dateLine = `${formatShortDateHeader(task.scheduledDate)} - ${formatTime12h(
     task.timeSlot
@@ -110,20 +94,13 @@ export function CareTaskCard({
       : taskPets.map((p) => p.name).join(', ');
 
   return (
-    <Animated.View
-      layout={LinearTransition.springify().damping(18).stiffness(200)}
+    <View
       style={[
         styles.card,
-        PawlyShadow.card,
         {
           backgroundColor: cardBg,
           borderWidth: 0,
         },
-        Platform.OS === 'web' &&
-          ({
-            WebkitBackdropFilter: 'blur(18px) saturate(165%)',
-            backdropFilter: 'blur(18px) saturate(165%)',
-          } as object),
       ]}
     >
       {/* Top Row: Floating White Pill Badge + Large Circular Checkbox */}
@@ -236,8 +213,8 @@ export function CareTaskCard({
         </View>
 
         <View style={styles.dateRow}>
-          <Calendar size={13.5} color={palette.textSecondary} strokeWidth={2} />
-          <Text style={[styles.dateText, { color: palette.textSecondary }]}>
+          <Calendar size={13.5} color={palette.textPrimary} strokeWidth={2} />
+          <Text style={[styles.dateText, { color: palette.textPrimary }]}>
             {dateLine}
           </Text>
         </View>
@@ -371,14 +348,14 @@ export function CareTaskCard({
           })}
         </Animated.View>
       )}
-    </Animated.View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
     borderRadius: PawlyRadius.card,
-    borderWidth: 1,
+    borderWidth: 0,
     paddingHorizontal: 16,
     paddingVertical: 15,
     gap: 10,

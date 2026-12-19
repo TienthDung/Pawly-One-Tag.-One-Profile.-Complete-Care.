@@ -1,11 +1,10 @@
-/* Lucian UX/UI Prompt #023 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#023 */
 import React, { useEffect, useState } from 'react';
 import { AccessibilityInfo, Pressable, StyleSheet } from 'react-native';
 import Animated, {
+  Easing,
   interpolateColor,
   useAnimatedStyle,
   useSharedValue,
-  withSpring,
   withTiming,
 } from 'react-native-reanimated';
 import { PawlyColors } from '@/constants/theme';
@@ -25,8 +24,7 @@ const KNOB_PAD = 3;
 const MAX_X = TRACK_W - KNOB_SIZE - KNOB_PAD * 2; // 20
 
 /**
- * Ported from Lucian UX/UI Prompt #023 / #013 switch interaction.
- * Spring-damped thumb translation with subtle press stretch and smooth track tint.
+ * Apple HIG Switch Control (>= 44pt touch area, smooth withTiming thumb glide).
  */
 export function PawlySwitch({
   value,
@@ -47,10 +45,9 @@ export function PawlySwitch({
     if (reducedMotion) {
       progress.value = withTiming(value ? 1 : 0, { duration: 10 });
     } else {
-      progress.value = withSpring(value ? 1 : 0, {
-        damping: 17,
-        stiffness: 240,
-        mass: 0.78,
+      progress.value = withTiming(value ? 1 : 0, {
+        duration: 180,
+        easing: Easing.out(Easing.cubic),
       });
     }
   }, [value, reducedMotion, progress]);
@@ -84,7 +81,10 @@ export function PawlySwitch({
       }}
       onPressOut={() => {
         if (!reducedMotion) {
-          pressScaleX.value = withSpring(1, { damping: 16, stiffness: 260 });
+          pressScaleX.value = withTiming(1, {
+            duration: 140,
+            easing: Easing.out(Easing.cubic),
+          });
         }
       }}
       style={[styles.hitWrap, disabled && { opacity: 0.5 }]}

@@ -65,7 +65,8 @@ export function DirectionalTabScene({
 
   const [reducedMotion, setReducedMotion] = useState(false);
   const translateX = useSharedValue(0);
-  const slideWidth = Math.min(Math.max(width, 320), 480);
+  const opacity = useSharedValue(1);
+  const microSlide = 36;
 
   useEffect(() => {
     AccessibilityInfo.isReduceMotionEnabled().then(setReducedMotion);
@@ -86,18 +87,27 @@ export function DirectionalTabScene({
       prevIdx === nextIdx
     ) {
       translateX.value = 0;
+      opacity.value = 1;
       return;
     }
 
-    const fromOffset = nextIdx > prevIdx ? slideWidth : -slideWidth;
+    const fromOffset = nextIdx > prevIdx ? microSlide : -microSlide;
     translateX.value = fromOffset;
+    opacity.value = Platform.OS === 'android' ? 1 : 0.78;
     translateX.value = withTiming(0, {
-      duration: 280,
+      duration: 165,
       easing: SLIDE_EASE,
     });
-  }, [isFocused, tabKey, slideWidth, reducedMotion, translateX]);
+    if (Platform.OS !== 'android') {
+      opacity.value = withTiming(1, {
+        duration: 165,
+        easing: Easing.out(Easing.cubic),
+      });
+    }
+  }, [isFocused, tabKey, reducedMotion, translateX, opacity]);
 
   const animStyle = useAnimatedStyle(() => ({
+    opacity: opacity.value,
     transform: [{ translateX: translateX.value }],
   }));
 

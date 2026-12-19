@@ -1,4 +1,3 @@
-/* Lucian UX/UI Prompt #023 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#023 */
 import React, { useEffect, useRef, useState } from 'react';
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, type Href } from 'expo-router';
@@ -54,7 +53,7 @@ export default function SettingsIndexScreen() {
   };
 
   /**
-   * Ported from Lucian #023 sequential cascade off action.
+   * Sequential cascade off action for notification toggles.
    * Mutes routine alerts one by one while keeping Smart Tag emergency scans untouched.
    */
   const handleTurnRoutineOff = () => {
@@ -118,9 +117,9 @@ export default function SettingsIndexScreen() {
           </SpringPressable>
         </StaggerCard>
 
-        {/* Notifications Card — Lucian UX/UI #023 */}
+        {/* Notifications Card */}
         <StaggerCard index={1}>
-          <Animated.View layout={LinearTransition.springify().damping(18)}>
+          <Animated.View layout={LinearTransition.duration(180)}>
             <GlassSurface
               variant="card"
               borderRadius={PawlyRadius.card}
@@ -219,7 +218,7 @@ export default function SettingsIndexScreen() {
 
         {/* Preferences Card — Dropdowns + Dark/Light Theme */}
         <StaggerCard index={2}>
-          <Animated.View layout={LinearTransition.springify().damping(18)}>
+          <Animated.View layout={LinearTransition.duration(180)}>
             <GlassSurface
               variant="card"
               borderRadius={PawlyRadius.card}

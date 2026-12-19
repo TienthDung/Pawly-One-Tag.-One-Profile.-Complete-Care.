@@ -262,18 +262,9 @@ export default function PetDetailScreen() {
         palette.background,
       ] as const);
 
-  const orbBlurStyle =
-    Platform.OS === 'web'
-      ? ({ WebkitFilter: 'blur(26px)', filter: 'blur(26px)' } as object)
-      : undefined;
-  const blurLayer1 =
-    Platform.OS === 'web'
-      ? ({ WebkitBackdropFilter: 'blur(3px)', backdropFilter: 'blur(3px)' } as object)
-      : undefined;
-  const blurLayer2 =
-    Platform.OS === 'web'
-      ? ({ WebkitBackdropFilter: 'blur(8px)', backdropFilter: 'blur(8px)' } as object)
-      : undefined;
+  const orbBlurStyle = undefined;
+  const blurLayer1 = undefined;
+  const blurLayer2 = undefined;
 
   return (
     <PushScreenSlide>
@@ -365,11 +356,13 @@ export default function PetDetailScreen() {
                   onPress={() => setCustomizeOpen(true)}
                   style={[
                     styles.editPillBtn,
-                    { backgroundColor: palette.primary50 },
+                    { backgroundColor: PawlyColors.primary },
                   ]}
                 >
-                  <SlidersHorizontal size={14} color={PawlyColors.primaryPressed} />
-                  <Text style={styles.editPillText}>Customize</Text>
+                  <SlidersHorizontal size={14} color="#FFFFFF" />
+                  <Text style={[styles.editPillText, { color: '#FFFFFF' }]}>
+                    Customize
+                  </Text>
                 </SpringPressable>
               </View>
 

@@ -1,4 +1,3 @@
-/* Lucian UX/UI Prompt #015 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#015 */
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
@@ -59,7 +58,7 @@ const PLANS: PlanDef[] = [
 ];
 
 /**
- * Membership Plan screen ported from Lucian UX/UI Prompt #015 (Plan radio cards).
+ * Membership Plan screen with Apple HIG selectable grouped cards.
  * Features interactive radio selection, full-strength pricing focus on the active plan,
  * Monthly/Yearly switch, clean CTA bar, and concise safety reassurance.
  */
@@ -97,7 +96,7 @@ export default function MembershipPlanScreen() {
           />
         </StaggerCard>
 
-        {/* Plan Radio Cards — Lucian UX/UI #015 */}
+        {/* Plan Radio Cards */}
         <StaggerCard index={1}>
           <View style={styles.planList} accessibilityRole="radiogroup">
             {PLANS.map((plan) => {
@@ -109,7 +108,7 @@ export default function MembershipPlanScreen() {
               return (
                 <Animated.View
                   key={plan.id}
-                  layout={LinearTransition.springify().damping(18)}
+                  layout={LinearTransition.duration(180)}
                 >
                   <SpringPressable
                     scaleTo={0.985}

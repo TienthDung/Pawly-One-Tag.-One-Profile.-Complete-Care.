@@ -183,19 +183,9 @@ export function CaregiverSocialSheet({ member, onClose }: CaregiverSocialSheetPr
         palette.background,
       ] as const);
 
-  const orbBlurStyle =
-    Platform.OS === 'web'
-      ? ({ WebkitFilter: 'blur(26px)', filter: 'blur(26px)' } as object)
-      : undefined;
-
-  const blurLayer1 =
-    Platform.OS === 'web'
-      ? ({ WebkitBackdropFilter: 'blur(3px)', backdropFilter: 'blur(3px)' } as object)
-      : undefined;
-  const blurLayer2 =
-    Platform.OS === 'web'
-      ? ({ WebkitBackdropFilter: 'blur(8px)', backdropFilter: 'blur(8px)' } as object)
-      : undefined;
+  const orbBlurStyle = undefined;
+  const blurLayer1 = undefined;
+  const blurLayer2 = undefined;
 
   const assignedTasks = careTasks.filter((task) =>
     task.petIds.some((pid) => caredPets.some((cp) => cp.id === pid))
