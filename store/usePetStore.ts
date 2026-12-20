@@ -818,7 +818,7 @@ export const usePetStore = create<PetStoreState>((set, get) => ({
       method: 'VietQR',
     },
   ],
-  isAuthenticated: true,
+  isAuthenticated: false,
   hasCompletedOnboarding: true,
   user: {
     id: 'user-1',
@@ -1288,7 +1288,14 @@ export const usePetStore = create<PetStoreState>((set, get) => ({
   signInMock: (userPatch) =>
     set((state) => ({
       isAuthenticated: true,
-      user: userPatch ? { ...state.user, ...userPatch } : state.user,
+      user: userPatch
+        ? {
+            ...state.user,
+            ...userPatch,
+            displayName: userPatch.displayName?.trim() || state.user.displayName,
+            email: userPatch.email?.trim() || state.user.email,
+          }
+        : state.user,
     })),
 
   switchAccount: (account) =>

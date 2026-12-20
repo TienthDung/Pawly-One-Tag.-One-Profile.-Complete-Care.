@@ -536,7 +536,7 @@ export default function ScanQrScreen() {
           <View style={styles.resultBackdrop}>
             <Pressable style={StyleSheet.absoluteFill} onPress={resetScanner} />
             <Animated.View
-              entering={SlideInDown.duration(200)}
+              entering={SlideInDown.duration(360).easing(Easing.bezier(0.16, 1, 0.3, 1))}
               style={[
                 styles.resultSheet,
                 PawlyShadow.floating,

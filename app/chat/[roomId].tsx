@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import {
   KeyboardAvoidingView,
+  LayoutChangeEvent,
   Modal,
   PanResponder,
   Platform,
@@ -19,13 +20,17 @@ import Animated, {
   Easing,
   FadeIn,
   FadeInDown,
+  runOnJS,
   SlideInDown,
   ZoomIn,
+  useAnimatedProps,
+  useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
+import Svg, { Path, type PathProps } from 'react-native-svg';
 import {
   ArrowLeft,
   Check,
@@ -49,13 +54,57 @@ import { PawlyColors, PawlySpacing } from '@/constants/theme';
 import { ChatMessage, usePetStore } from '@/store/usePetStore';
 import { triggerHaptic } from '@/utils/haptics';
 
+const AnimatedPath = Animated.createAnimatedComponent(Path);
 const QUICK_EMOJIS = ['❤️', '😆', '😮', '😢', '😡', '👍'] as const;
 const REPLY_SWIPE_THRESHOLD = 48;
+const REPLY_DROPLET_RADIUS = 17;
+const REPLY_DETACH_DIST = 44;
+
+function buildReplyDropletPathWorklet(tx: number, w: number, h: number): string {
+  'worklet';
+  const d = Math.abs(tx);
+  if (d < 8 || w <= 0 || h <= 0) return '';
+
+  const isLeft = tx < 0; // swiping left -> droplet on right edge
+  const cy = h / 2;
+  const edgeX = isLeft ? w + tx : tx;
+  const dir = isLeft ? 1 : -1;
+  const r = Math.min(REPLY_DROPLET_RADIUS, 6 + d * 0.24);
+  const cx = isLeft
+    ? w - Math.min(d * 0.48, 30)
+    : Math.min(d * 0.48, 30);
+
+  if (d >= REPLY_DETACH_DIST) {
+    const circle = `M ${cx - r} ${cy} A ${r} ${r} 0 1 0 ${cx + r} ${cy} A ${r} ${r} 0 1 0 ${cx - r} ${cy} Z`;
+    const gap = Math.abs(cx - edgeX) - r;
+    if (gap < 18) {
+      const t = 1 - Math.max(0, gap) / 18;
+      const rootSpread = 12 * t;
+      const tipX = edgeX + dir * (3.5 * t);
+      const root = `M ${edgeX} ${cy - rootSpread} Q ${tipX} ${cy} ${edgeX} ${cy + rootSpread} Z`;
+      return `${circle} ${root}`;
+    }
+    return circle;
+  }
+
+  const p = Math.min(1, (d - 8) / (REPLY_DETACH_DIST - 8));
+  const neckHalf = r * (0.68 - 0.50 * p);
+  const rootHalf = r * (1.25 - 0.42 * p);
+  const midX = (edgeX + cx) / 2;
+
+  return [
+    `M ${edgeX} ${cy - rootHalf}`,
+    `C ${edgeX + dir * (cx - edgeX) * 0.25} ${cy - rootHalf * 0.55}, ${midX} ${cy - neckHalf}, ${cx} ${cy - r}`,
+    `A ${r} ${r} 0 1 ${isLeft ? 1 : 0} ${cx} ${cy + r}`,
+    `C ${midX} ${cy + neckHalf}, ${edgeX + dir * (cx - edgeX) * 0.25} ${cy + rootHalf * 0.55}, ${edgeX} ${cy + rootHalf}`,
+    'Z',
+  ].join(' ');
+}
 
 /**
- * Directional swipe-to-reply wrapper:
- * - Incoming message (!isMe): swipe RIGHT to reply
- * - Outgoing message (isMe): swipe LEFT to reply
+ * Directional liquid-droplet swipe-to-reply wrapper:
+ * - Outgoing message (isMe): swipe LEFT -> droplet matches bubbleMe color, black reply icon
+ * - Incoming message (!isMe): swipe RIGHT -> droplet matches bubbleIncoming (orange) color, black reply icon
  */
 function SwipeToReplyRow({
   isMe,
@@ -66,10 +115,37 @@ function SwipeToReplyRow({
   onReply: () => void;
   children: React.ReactNode;
 }) {
+  const isWeb = Platform.OS === 'web';
+  const [size, setSize] = useState({ width: 320, height: 54 });
+  const webPathRef = useRef<SVGPathElement | null>(null);
   const translateX = useSharedValue(0);
+  const widthSv = useSharedValue(320);
+  const heightSv = useSharedValue(54);
   const triggeredRef = useRef(false);
   const onReplyRef = useRef(onReply);
   onReplyRef.current = onReply;
+
+  const updateWebPath = (dStr: string) => {
+    if (webPathRef.current) {
+      webPathRef.current.setAttribute('d', dStr);
+    }
+  };
+
+  useAnimatedReaction(
+    () => buildReplyDropletPathWorklet(translateX.value, widthSv.value, heightSv.value),
+    (dStr, prev) => {
+      if (isWeb && dStr !== prev) {
+        runOnJS(updateWebPath)(dStr);
+      }
+    }
+  );
+
+  const nativeDropletProps = useAnimatedProps<PathProps>(() => {
+    'worklet';
+    return {
+      d: buildReplyDropletPathWorklet(translateX.value, widthSv.value, heightSv.value),
+    };
+  });
 
   const panResponder = useMemo(
     () =>
@@ -83,7 +159,7 @@ function SwipeToReplyRow({
         },
         onPanResponderMove: (_evt, g) => {
           const raw = isMe ? Math.min(0, g.dx) : Math.max(0, g.dx);
-          const clamped = isMe ? Math.max(-74, raw) : Math.min(74, raw);
+          const clamped = isMe ? Math.max(-78, raw) : Math.min(78, raw);
           translateX.value = clamped;
           if (!triggeredRef.current && Math.abs(clamped) >= REPLY_SWIPE_THRESHOLD) {
             triggeredRef.current = true;
@@ -111,30 +187,88 @@ function SwipeToReplyRow({
   }));
 
   const iconStyle = useAnimatedStyle(() => {
-    const d = Math.abs(translateX.value);
-    const p = Math.min(1, Math.max(0, (d - 10) / 34));
+    const tx = translateX.value;
+    const d = Math.abs(tx);
+    const w = widthSv.value;
+    if (d < 10 || w <= 0) {
+      return {
+        opacity: 0,
+        transform: [{ translateX: -100 }, { scale: 0.4 }],
+      };
+    }
+    const offset = Math.min(d * 0.48, 30);
+    const cx = tx < 0 ? w - offset : offset;
+    const p = Math.min(1, Math.max(0, (d - 10) / 30));
     return {
       opacity: p,
-      transform: [{ scale: 0.5 + 0.5 * p }],
+      transform: [{ translateX: cx - 14 }, { scale: 0.45 + 0.55 * p }],
     };
   });
 
+  const handleLayout = (e: LayoutChangeEvent) => {
+    const { width, height } = e.nativeEvent.layout;
+    if (width > 0 && height > 0) {
+      widthSv.value = width;
+      heightSv.value = height;
+      if (Math.abs(size.width - width) > 1 || Math.abs(size.height - height) > 1) {
+        setSize({ width, height });
+      }
+    }
+  };
+
+  const dropletFill = isMe ? PawlyColors.neutral20 : PawlyColors.primary;
+
   return (
-    <View style={styles.swipeWrap} {...panResponder.panHandlers}>
-      <Animated.View
+    <View style={styles.swipeWrap} onLayout={handleLayout} {...panResponder.panHandlers}>
+      <View
+        style={[styles.dropletBackdrop, { height: size.height }]}
         pointerEvents="none"
-        style={[
-          styles.swipeReplyIcon,
-          isMe ? styles.swipeReplyIconRight : styles.swipeReplyIconLeft,
-          iconStyle,
-        ]}
       >
-        {isMe ? (
-          <CornerUpLeft size={16} color="#FFFFFF" strokeWidth={2.4} />
+        {isWeb ? (
+          <svg
+            width={size.width}
+            height={size.height}
+            viewBox={`0 0 ${size.width} ${size.height}`}
+            style={{
+              position: 'absolute',
+              left: 0,
+              top: 0,
+              pointerEvents: 'none',
+              overflow: 'visible',
+            }}
+          >
+            <path ref={webPathRef} d="" fill={dropletFill} stroke="none" />
+          </svg>
         ) : (
-          <CornerUpRight size={16} color="#FFFFFF" strokeWidth={2.4} />
+          <Svg
+            width={size.width}
+            height={size.height}
+            viewBox={`0 0 ${size.width} ${size.height}`}
+            style={StyleSheet.absoluteFill}
+            pointerEvents="none"
+          >
+            <AnimatedPath
+              animatedProps={nativeDropletProps}
+              fill={dropletFill}
+              stroke="none"
+            />
+          </Svg>
         )}
-      </Animated.View>
+
+        <Animated.View
+          style={[
+            styles.swipeReplyIcon,
+            { top: Math.max(0, (size.height - 28) / 2) },
+            iconStyle,
+          ]}
+        >
+          {isMe ? (
+            <CornerUpLeft size={16} color="#1C1C1E" strokeWidth={2.4} />
+          ) : (
+            <CornerUpRight size={16} color="#1C1C1E" strokeWidth={2.4} />
+          )}
+        </Animated.View>
+      </View>
       <Animated.View style={slideStyle}>{children}</Animated.View>
     </View>
   );
@@ -787,21 +921,21 @@ const styles = StyleSheet.create({
     position: 'relative',
     justifyContent: 'center',
   },
-  swipeReplyIcon: {
+  dropletBackdrop: {
     position: 'absolute',
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: PawlyColors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
+    left: 0,
+    right: 0,
+    top: 0,
     zIndex: 0,
   },
-  swipeReplyIconLeft: {
-    left: 2,
-  },
-  swipeReplyIconRight: {
-    right: 2,
+  swipeReplyIcon: {
+    position: 'absolute',
+    left: 0,
+    width: 28,
+    height: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 1,
   },
   bubblePressWrap: {
     maxWidth: '76%',

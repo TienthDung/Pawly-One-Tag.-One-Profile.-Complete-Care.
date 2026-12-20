@@ -253,13 +253,53 @@ export default function ChatInboxScreen() {
               ]}
             />
           </GlassSurface>
+
+          {/* 3 Pill Filter Buttons directly below Search Bar */}
+          <View style={styles.filterPillsRow}>
+            {NAV_ITEMS.map(({ key, label }) => {
+              const active = filter === key;
+              return (
+                <Pressable
+                  key={key}
+                  onPress={() => {
+                    triggerHaptic('selection');
+                    setFilter(key);
+                  }}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: active }}
+                  style={({ pressed }) => [
+                    styles.filterPillBtn,
+                    {
+                      backgroundColor: active
+                        ? PawlyColors.primary
+                        : palette.surface,
+                    },
+                    pressed && { opacity: 0.8 },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.filterPillText,
+                      {
+                        color: active ? '#FFFFFF' : palette.textPrimary,
+                        fontWeight: active ? '700' : '600',
+                      },
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
         </View>
 
         {/* Chat List (Long press any row to open Bottom Action Sheet) */}
         <ScrollView
           contentContainerStyle={[
             styles.listContent,
-            { paddingBottom: bottomSafe + 116 },
+            { paddingBottom: bottomSafe + 92 },
           ]}
           showsVerticalScrollIndicator={false}
         >
@@ -343,20 +383,11 @@ export default function ChatInboxScreen() {
         {/* Floating Compose Button -> Opens Create Group / New Chat */}
         <DropletPressable
           onPress={() => openCreateGroupFlow()}
-          style={[styles.fab, PawlyShadow.floating, { bottom: bottomSafe + 86 }]}
+          style={[styles.fab, PawlyShadow.floating, { bottom: bottomSafe + 20 }]}
           accessibilityLabel="Create group chat"
         >
           <MessageSquarePlus size={22} color="#FFFFFF" />
         </DropletPressable>
-
-        {/* iOS-Style Floating Translucent Bottom Navigation Bar with Sliding Solid Orange Pill */}
-        <MessagesSlidingNav
-          value={filter}
-          onChange={setFilter}
-          bottomSafe={bottomSafe}
-          isDark={isDark}
-          textSecondary={palette.textSecondary}
-        />
 
         {/* Long-Press Bottom Action Sheet */}
         <Modal
@@ -373,7 +404,7 @@ export default function ChatInboxScreen() {
             />
             {sheetRoom && (
               <Animated.View
-                entering={SlideInDown.duration(220)}
+                entering={SlideInDown.duration(360).easing(Easing.bezier(0.16, 1, 0.3, 1))}
                 style={[
                   styles.sheetCard,
                   {
@@ -979,6 +1010,24 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 10,
+  },
+  filterPillsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 10,
+  },
+  filterPillBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    minHeight: 38,
+    paddingHorizontal: 14,
+    borderRadius: PawlyRadius.pill,
+  },
+  filterPillText: {
+    fontSize: 13,
   },
   bottomNavWrap: {
     position: 'absolute',

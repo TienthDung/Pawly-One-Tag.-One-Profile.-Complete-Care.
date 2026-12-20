@@ -1,6 +1,6 @@
 import React from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import Animated, { SlideInDown } from 'react-native-reanimated';
+import Animated, { Easing, SlideInDown } from 'react-native-reanimated';
 import { Calendar, Lock, ShieldCheck, Stethoscope, Weight, X } from 'lucide-react-native';
 import { PetAvatar } from '@/components/PetAvatar';
 import {
@@ -40,7 +40,7 @@ export function VerifiedRecordSheet({ record, pet, onClose }: VerifiedRecordShee
     >
       <Pressable style={styles.backdrop} onPress={onClose}>
         <Animated.View
-          entering={SlideInDown.duration(200)}
+          entering={SlideInDown.duration(360).easing(Easing.bezier(0.16, 1, 0.3, 1))}
           style={[
             styles.sheet,
             PawlyShadow.floating,

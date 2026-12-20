@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
   Image,
@@ -12,7 +12,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { router, type Href } from 'expo-router';
+import { router, useFocusEffect, type Href } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path, Rect } from 'react-native-svg';
@@ -39,6 +39,8 @@ import {
   ShieldCheck,
   X,
 } from 'lucide-react-native';
+import { ExpandableTaskCard, TaskCardOrigin } from '@/components/ExpandableTaskCard';
+import { TaskDetailOverlay } from '@/components/TaskDetailOverlay';
 import { PetContextBar } from '@/components/PetContextBar';
 import { PetAvatar } from '@/components/PetAvatar';
 import { GlassSurface } from '@/components/GlassSurface';
@@ -467,6 +469,21 @@ export default function HomeTabScreen() {
   const [moreOpen, setMoreOpen] = useState(false);
   const [sortBy, setSortBy] = useState<SortOption>('nearest');
   const [activeTask, setActiveTask] = useState<CareTask | null>(null);
+  const [expandedOrigin, setExpandedOrigin] = useState<TaskCardOrigin | null>(null);
+  const pendingReopenRef = useRef<{ task: CareTask; origin: TaskCardOrigin } | null>(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      const pending = pendingReopenRef.current;
+      if (!pending) return;
+      pendingReopenRef.current = null;
+      const timer = setTimeout(() => {
+        setExpandedOrigin(pending.origin);
+        setActiveTask(pending.task);
+      }, 180);
+      return () => clearTimeout(timer);
+    }, [])
+  );
   const [deletedToast, setDeletedToast] = useState<{
     task: CareTask;
     index: number;
@@ -592,6 +609,14 @@ export default function HomeTabScreen() {
       taskScopedIds.length > 0 &&
       taskScopedIds.every((pid) => Boolean(task.completedByPet[pid]));
 
+    const isExpandedSource =
+      !moreOpen && liveModalTask?.id === task.id && Boolean(expandedOrigin);
+    const isOtherExpanded =
+      !moreOpen &&
+      Boolean(liveModalTask) &&
+      liveModalTask?.id !== task.id &&
+      Boolean(expandedOrigin);
+
     return (
       <SwipeableTaskRow
         key={task.id}
@@ -599,12 +624,17 @@ export default function HomeTabScreen() {
         onComplete={() => toggleCareTaskAllPets(task.id, taskScopedIds)}
         dropletColor={palette.surface}
       >
-        <ChecklistCard
+        <ExpandableTaskCard
           task={task}
           taskPets={taskPets}
           allDone={allTaskDone}
           palette={palette}
-          onOpenCheckIn={() => setActiveTask(task)}
+          isExpandedSource={isExpandedSource}
+          isOtherExpanded={isOtherExpanded}
+          onExpand={(origin) => {
+            setExpandedOrigin(origin);
+            setActiveTask(task);
+          }}
           onQuickToggleAll={() => toggleCareTaskAllPets(task.id, taskScopedIds)}
         />
       </SwipeableTaskRow>
@@ -664,7 +694,7 @@ export default function HomeTabScreen() {
                   />
                 ) : (
                   <Text style={styles.ownerInitials}>
-                    {user.displayName
+                    {(user?.displayName || 'Dung Tran')
                       .split(' ')
                       .map((w) => w[0])
                       .join('')
@@ -675,7 +705,9 @@ export default function HomeTabScreen() {
               </View>
               <View>
                 <Text style={styles.welcomeLabel}>Welcome back</Text>
-                <Text style={styles.greeting}>Hi, {user.displayName.split(' ')[0]}</Text>
+                <Text style={styles.greeting}>
+                  Hi, {(user?.displayName || 'Dung').split(' ')[0]}
+                </Text>
               </View>
             </DropletPressable>
 
@@ -758,10 +790,7 @@ export default function HomeTabScreen() {
           <StaggerCard index={0} style={{ marginHorizontal: -PawlySpacing.lg }}>
             <HomeHeroCarousel
               statusCard={
-                <DropletPressable
-                  scaleTo={0.985}
-                  onLongPress={() => router.push('/safety/scan-qr')}
-                >
+                <View>
                   <GlassSurface
                     variant="card"
                     borderRadius={22}
@@ -814,7 +843,7 @@ export default function HomeTabScreen() {
                       />
                     </View>
                   </GlassSurface>
-                </DropletPressable>
+                </View>
               }
             />
           </StaggerCard>
@@ -993,7 +1022,7 @@ export default function HomeTabScreen() {
               onPress={() => setActiveTask(null)}
             >
               <Animated.View
-                entering={SlideInDown.duration(200)}
+                entering={SlideInDown.duration(340).easing(Easing.bezier(0.16, 1, 0.3, 1))}
               >
                 {liveModalTask && (
                   <TaskCheckInSheetBody
@@ -1021,31 +1050,38 @@ export default function HomeTabScreen() {
         </View>
       </FullScreenSlideOverlay>
 
-      {/* Slide-Up Compact Pet Check-in Sheet when pressing Arrow (↗) from Home */}
-      <Modal
-        visible={!moreOpen && Boolean(liveModalTask)}
-        transparent
-        statusBarTranslucent
-        animationType="fade"
-        onRequestClose={() => setActiveTask(null)}
-      >
-        <Pressable style={styles.modalBackdrop} onPress={() => setActiveTask(null)}>
-          <Animated.View
-            entering={SlideInDown.duration(200)}
-          >
-            {liveModalTask && (
-              <TaskCheckInSheetBody
-                task={liveModalTask}
-                activePets={activePets}
-                scopedPetIds={scopedPetIds}
-                palette={palette}
-                onTogglePet={toggleCareTaskCheckIn}
-                onClose={() => setActiveTask(null)}
-              />
-            )}
-          </Animated.View>
-        </Pressable>
-      </Modal>
+      {/* Shared-Element Detail Overlay morphing smoothly from Daily Checklist Bento Card */}
+      <TaskDetailOverlay
+        visible={!moreOpen && Boolean(liveModalTask) && Boolean(expandedOrigin)}
+        origin={expandedOrigin}
+        task={liveModalTask}
+        taskPets={
+          liveModalTask
+            ? liveModalTask.petIds
+                .filter((pid) => scopedPetIds.has(pid))
+                .map((pid) => activePets.find((p) => p.id === pid))
+                .filter((p): p is NonNullable<typeof p> => Boolean(p))
+            : []
+        }
+        palette={palette}
+        onTogglePet={toggleCareTaskCheckIn}
+        onMarkAllDone={toggleCareTaskAllPets}
+        onEditTask={(taskId) => {
+          if (liveModalTask && expandedOrigin) {
+            pendingReopenRef.current = { task: liveModalTask, origin: expandedOrigin };
+          }
+          setTimeout(() => {
+            router.push({
+              pathname: '/care/task-form',
+              params: { taskId },
+            } as Href);
+          }, 280);
+        }}
+        onCloseComplete={() => {
+          setActiveTask(null);
+          setExpandedOrigin(null);
+        }}
+      />
 
       <FloatingUndoToast
         visible={!moreOpen && Boolean(deletedToast)}

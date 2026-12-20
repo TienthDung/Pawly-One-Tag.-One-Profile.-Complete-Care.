@@ -16,7 +16,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router, type Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Ellipse, Path } from 'react-native-svg';
-import Animated, { SlideInDown } from 'react-native-reanimated';
+import Animated, { Easing, SlideInDown } from 'react-native-reanimated';
 import {
   AlertTriangle,
   ArrowRightLeft,
@@ -185,7 +185,7 @@ export default function ProfileTabScreen() {
   const handleConfirmLogout = () => {
     setLogoutModalOpen(false);
     signOutMock();
-    router.replace('/(auth)/welcome');
+    router.replace('/(auth)/login' as Href);
   };
 
   const handlePickImage = async (target: 'avatarUri' | 'coverUri') => {
@@ -1134,7 +1134,7 @@ export default function ProfileTabScreen() {
               onPress={() => setSwitchSheetOpen(false)}
             />
             <Animated.View
-              entering={SlideInDown.duration(200)}
+              entering={SlideInDown.duration(360).easing(Easing.bezier(0.16, 1, 0.3, 1))}
               style={[
                 styles.sheetCard,
                 PawlyShadow.floating,
@@ -1233,7 +1233,7 @@ export default function ProfileTabScreen() {
               <SpringPressable
                 onPress={() => {
                   setSwitchSheetOpen(false);
-                  router.push('/(auth)/sign-in' as Href);
+                  router.push('/(auth)/login' as Href);
                 }}
                 style={[
                   styles.anotherAccountBtn,

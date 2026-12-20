@@ -144,17 +144,10 @@ export function HomeHeroCarousel({ statusCard }: HomeHeroCarouselProps) {
                 <Text style={styles.bannerSubDark} numberOfLines={2}>
                   Share feeding & walks in real time
                 </Text>
-                <Pressable
-                  onPress={() => openRoute('/(tabs)/care')}
-                  style={({ pressed }) => [
-                    styles.ctaPill,
-                    styles.ctaPillRow,
-                    pressed && { opacity: 0.85, transform: [{ scale: 0.96 }] },
-                  ]}
-                >
+                <View style={[styles.ctaPill, styles.ctaPillRow]}>
                   <Text style={styles.ctaPillText}>Explore Care</Text>
                   <ArrowRight size={12.5} color="#FFFFFF" strokeWidth={2.6} />
-                </Pressable>
+                </View>
               </View>
 
               <Image

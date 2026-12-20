@@ -21,7 +21,7 @@ import { getPawlyPalette, PawlyColors, PawlySpacing } from '@/constants/theme';
 import { usePetStore } from '@/store/usePetStore';
 import { triggerHaptic } from '@/utils/haptics';
 
-const SHEET_EASE = Easing.bezier(0.22, 1, 0.36, 1);
+const SHEET_EASE = Easing.bezier(0.16, 1, 0.3, 1);
 
 interface TopSheetContextValue {
   closeSheet: (onComplete?: () => void) => void;
@@ -81,9 +81,9 @@ export function TopSheetSlide({
   const closingRef = useRef(false);
 
   useEffect(() => {
-    backdropOpacity.value = withTiming(1, { duration: 220 });
+    backdropOpacity.value = withTiming(1, { duration: 300, easing: Easing.out(Easing.cubic) });
     translateY.value = withTiming(0, {
-      duration: 320,
+      duration: 420,
       easing: SHEET_EASE,
     });
   }, [translateY, backdropOpacity]);
@@ -106,10 +106,10 @@ export function TopSheetSlide({
     (onComplete?: () => void) => {
       if (closingRef.current) return;
       closingRef.current = true;
-      backdropOpacity.value = withTiming(0, { duration: 200 });
+      backdropOpacity.value = withTiming(0, { duration: 240, easing: Easing.in(Easing.cubic) });
       translateY.value = withTiming(
         slideDist,
-        { duration: 240, easing: Easing.in(Easing.cubic) },
+        { duration: 300, easing: Easing.in(Easing.cubic) },
         (finished) => {
           if (finished) {
             runOnJS(finishClose)(onComplete);

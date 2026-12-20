@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import Animated, { SlideInDown } from 'react-native-reanimated';
+import Animated, { Easing, SlideInDown } from 'react-native-reanimated';
 import {
   AlertTriangle,
   BellRing,
@@ -122,7 +122,7 @@ export function SmartTagSheet({ pet, onClose }: SmartTagSheetProps) {
         <View style={styles.backdrop}>
           <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
           <Animated.View
-            entering={SlideInDown.duration(200)}
+            entering={SlideInDown.duration(360).easing(Easing.bezier(0.16, 1, 0.3, 1))}
             style={[
               styles.sheet,
               PawlyShadow.floating,

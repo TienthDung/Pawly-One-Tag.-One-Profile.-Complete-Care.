@@ -1,4 +1,10 @@
-import React, { useEffect } from 'react';
+import { PawlyLogo } from '@/components/PawlyLogo';
+import { PawlyColors, PawlyLayout, PawlyTypography } from '@/constants/theme';
+import { usePetStore } from '@/store/usePetStore';
+import { LinearGradient } from 'expo-linear-gradient';
+import { router } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect, useRef } from 'react';
 import {
   Platform,
   Pressable,
@@ -7,10 +13,6 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { router } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -18,27 +20,55 @@ import Animated, {
   withDelay,
   withTiming,
 } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Ellipse, Path } from 'react-native-svg';
-import { PawlyLogo } from '@/components/PawlyLogo';
-import { PawlyColors, PawlyLayout, PawlyTypography } from '@/constants/theme';
-import { usePetStore } from '@/store/usePetStore';
+
+const SMOOTH_EASE = Easing.bezier(0.16, 1, 0.3, 1);
+
+const PAW_SCATTER: {
+  top?: number;
+  bottom?: number;
+  left?: number;
+  right?: number;
+  size: number;
+  rotate: string;
+  opacity: number;
+}[] = [
+  { top: 44, left: 24, size: 34, rotate: '-22deg', opacity: 0.16 },
+  { top: 68, right: 26, size: 52, rotate: '18deg', opacity: 0.2 },
+  { top: 132, left: 108, size: 24, rotate: '12deg', opacity: 0.12 },
+  { top: 158, right: 98, size: 30, rotate: '-14deg', opacity: 0.14 },
+  { top: 214, left: 16, size: 42, rotate: '28deg', opacity: 0.18 },
+  { top: 248, right: 18, size: 36, rotate: '-26deg', opacity: 0.16 },
+  { top: 324, left: 54, size: 26, rotate: '-10deg', opacity: 0.12 },
+  { top: 338, right: 48, size: 28, rotate: '24deg', opacity: 0.13 },
+  { bottom: 265, left: 24, size: 44, rotate: '-16deg', opacity: 0.18 },
+  { bottom: 245, right: 28, size: 46, rotate: '14deg', opacity: 0.17 },
+  { bottom: 185, left: 144, size: 24, rotate: '22deg', opacity: 0.12 },
+  { bottom: 145, right: 90, size: 32, rotate: '-18deg', opacity: 0.15 },
+  { bottom: 72, right: 22, size: 52, rotate: '16deg', opacity: 0.2 },
+  { bottom: 32, right: 120, size: 28, rotate: '-24deg', opacity: 0.13 },
+];
 
 function WatermarkPaw({
   size = 46,
   rotate = '12deg',
+  opacity = 0.2,
   style,
 }: {
   size?: number;
   rotate?: string;
+  opacity?: number;
   style?: object;
 }) {
+  const fill = `rgba(255,255,255,${opacity})`;
   return (
     <View style={[{ transform: [{ rotate }] }, style]} pointerEvents="none">
       <Svg width={size} height={size * 0.88} viewBox="0 0 40 36">
-        <Circle cx="10" cy="11" r="4" fill="rgba(255,255,255,0.22)" />
-        <Circle cx="20" cy="7.5" r="4.2" fill="rgba(255,255,255,0.22)" />
-        <Circle cx="30" cy="11" r="4" fill="rgba(255,255,255,0.22)" />
-        <Ellipse cx="20" cy="23" rx="9" ry="7" fill="rgba(255,255,255,0.22)" />
+        <Circle cx="10" cy="11" r="4" fill={fill} />
+        <Circle cx="20" cy="7.5" r="4.2" fill={fill} />
+        <Circle cx="30" cy="11" r="4" fill={fill} />
+        <Ellipse cx="20" cy="23" rx="9" ry="7" fill={fill} />
       </Svg>
     </View>
   );
@@ -50,7 +80,7 @@ function SparkleStar({ size = 14, style }: { size?: number; style?: object }) {
       <Svg width={size} height={size} viewBox="0 0 24 24">
         <Path
           d="M12 2 L14.4 9.6 L22 12 L14.4 14.4 L12 22 L9.6 14.4 L2 12 L9.6 9.6 Z"
-          fill="rgba(255,255,255,0.5)"
+          fill="rgba(255,255,255,0.48)"
         />
       </Svg>
     </View>
@@ -61,8 +91,8 @@ function CorgiFallbackArtwork() {
   return (
     <View style={styles.dogArtwork} pointerEvents="none">
       <Svg width="100%" height="100%" viewBox="0 0 240 240">
-        <Path d="M62 96 L44 38 L94 74 Z" fill="#F59245" />
-        <Path d="M178 96 L196 38 L146 74 Z" fill="#F59245" />
+        <Path d="M62 96 L44 38 L94 74 Z" fill="#D97224" />
+        <Path d="M178 96 L196 38 L146 74 Z" fill="#D97224" />
         <Path d="M66 88 L54 52 L86 76 Z" fill="#FDE1C9" />
         <Path d="M174 88 L186 52 L154 76 Z" fill="#FDE1C9" />
         <Ellipse cx="120" cy="126" rx="64" ry="54" fill="#F59245" />
@@ -74,7 +104,7 @@ function CorgiFallbackArtwork() {
         <Ellipse cx="120" cy="133" rx="8" ry="6" fill="#2A1F1A" />
         <Path
           d="M66 176 Q120 202 174 176"
-          stroke="#E07A38"
+          stroke="#C25E17"
           strokeWidth="12"
           strokeLinecap="round"
           fill="none"
@@ -84,7 +114,7 @@ function CorgiFallbackArtwork() {
           cy="198"
           r="13"
           fill="#FFFFFF"
-          stroke="#E07A38"
+          stroke="#C25E17"
           strokeWidth="3"
         />
       </Svg>
@@ -102,15 +132,16 @@ function getWebSplashVideoSrc(): string | undefined {
 }
 
 /**
- * Pawly Splash / Loading Screen:
- * - Combines Pawly-Logo.png + pawly-corgi-splash.webm (bottom-left peeking corgi)
- * - 9:16 locked aspect canvas on tablets so framing never breaks
- * - Pure React Native + Reanimated (no expo-av), tap-to-skip
+ * Full-Orange Pawly Splash / Loading Screen:
+ * - Full warm Pawly orange gradient scattered with dog & cat paw prints
+ * - Keeps logo centered and steady here so Login performs one single crisp
+ *   shrink-and-slide transition (no double jump)
  */
 export default function PawlySplashScreen() {
   const isAuthenticated = usePetStore((s) => s.isAuthenticated);
   const insets = useSafeAreaInsets();
   const { width: winW, height: winH } = useWindowDimensions();
+  const navigatedRef = useRef(false);
 
   const isTablet = winW >= PawlyLayout.tabletBreakpoint;
   const maxStageW = isTablet ? Math.min(winW - 64, 460) : winW;
@@ -125,39 +156,36 @@ export default function PawlySplashScreen() {
   const logoOpacity = useSharedValue(0);
   const sloganOpacity = useSharedValue(0);
   const sloganY = useSharedValue(8);
-  const dogY = useSharedValue(32);
+  const dogY = useSharedValue(28);
   const dogOpacity = useSharedValue(0);
 
   const navigateNext = () => {
+    if (navigatedRef.current) return;
+    navigatedRef.current = true;
     if (isAuthenticated) {
       router.replace('/(tabs)/home');
     } else {
-      router.replace('/(auth)/welcome');
+      router.replace('/(auth)/login');
     }
   };
 
   useEffect(() => {
-    logoOpacity.value = withTiming(1, {
-      duration: 420,
-      easing: Easing.out(Easing.cubic),
-    });
-    logoScale.value = withTiming(1, {
-      duration: 420,
-      easing: Easing.out(Easing.cubic),
-    });
+    logoOpacity.value = withTiming(1, { duration: 420, easing: SMOOTH_EASE });
+    logoScale.value = withTiming(1, { duration: 420, easing: SMOOTH_EASE });
     sloganOpacity.value = withDelay(180, withTiming(1, { duration: 360 }));
-    sloganY.value = withDelay(
-      180,
-      withTiming(0, { duration: 360, easing: Easing.out(Easing.cubic) })
-    );
+    sloganY.value = withDelay(180, withTiming(0, { duration: 360, easing: SMOOTH_EASE }));
     dogOpacity.value = withDelay(140, withTiming(1, { duration: 400 }));
-    dogY.value = withDelay(
-      140,
-      withTiming(0, { duration: 400, easing: Easing.out(Easing.cubic) })
-    );
+    dogY.value = withDelay(140, withTiming(0, { duration: 400, easing: SMOOTH_EASE }));
 
-    const timer = setTimeout(navigateNext, 2600);
-    return () => clearTimeout(timer);
+    const fadeDogTimer = setTimeout(() => {
+      dogOpacity.value = withTiming(0, { duration: 280, easing: Easing.out(Easing.cubic) });
+    }, 1720);
+
+    const navTimer = setTimeout(navigateNext, 1980);
+    return () => {
+      clearTimeout(fadeDogTimer);
+      clearTimeout(navTimer);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -195,20 +223,33 @@ export default function PawlySplashScreen() {
         ]}
       >
         <LinearGradient
-          colors={['#F59245', '#F8B27A', '#FDE1C9', '#FFFFFF']}
-          locations={[0, 0.38, 0.72, 1]}
-          start={{ x: 0.08, y: 0 }}
-          end={{ x: 0.88, y: 1 }}
+          colors={['#E67C32', '#F59245', '#F8A463']}
+          locations={[0, 0.48, 1]}
+          start={{ x: 0.5, y: 0 }}
+          end={{ x: 0.5, y: 1 }}
           style={StyleSheet.absoluteFill}
         />
 
-        {/* Watermark paws & sparkles */}
-        <WatermarkPaw size={52} rotate="18deg" style={styles.pawTopRight} />
-        <WatermarkPaw size={42} rotate="-14deg" style={styles.pawMidLeft} />
-        <WatermarkPaw size={48} rotate="14deg" style={styles.pawBottomRight} />
+        {/* Rich scattering of dog & cat paw prints */}
+        {PAW_SCATTER.map((paw, idx) => (
+          <WatermarkPaw
+            key={idx}
+            size={paw.size}
+            rotate={paw.rotate}
+            opacity={paw.opacity}
+            style={{
+              position: 'absolute',
+              top: paw.top,
+              bottom: paw.bottom,
+              left: paw.left,
+              right: paw.right,
+            }}
+          />
+        ))}
         <SparkleStar size={14} style={styles.star1} />
         <SparkleStar size={11} style={styles.star2} />
         <SparkleStar size={16} style={styles.star3} />
+        <SparkleStar size={12} style={styles.star4} />
 
         {/* Centered Pawly-Logo.png & Tagline */}
         <View
@@ -220,11 +261,11 @@ export default function PawlySplashScreen() {
             },
           ]}
         >
-          <Animated.View style={logoStyle}>
+          <Animated.View style={[styles.logoCluster, logoStyle]}>
             <PawlyLogo size="lg" color="#FFFFFF" />
-          </Animated.View>
-          <Animated.View style={sloganStyle}>
-            <Text style={styles.slogan}>Smarter care for your best friend.</Text>
+            <Animated.View style={sloganStyle}>
+              <Text style={styles.slogan}>Smarter care for your best friend.</Text>
+            </Animated.View>
           </Animated.View>
         </View>
 
@@ -273,6 +314,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 28,
+  },
+  logoCluster: {
+    alignItems: 'center',
     gap: 8,
   },
   slogan: {
@@ -280,21 +324,6 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontWeight: '700',
     textAlign: 'center',
-  },
-  pawTopRight: {
-    position: 'absolute',
-    top: 84,
-    right: 26,
-  },
-  pawMidLeft: {
-    position: 'absolute',
-    bottom: 225,
-    left: 24,
-  },
-  pawBottomRight: {
-    position: 'absolute',
-    bottom: 62,
-    right: 26,
   },
   star1: {
     position: 'absolute',
@@ -310,6 +339,11 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: 136,
     right: 92,
+  },
+  star4: {
+    position: 'absolute',
+    bottom: 290,
+    left: 112,
   },
   dogBottomLeft: {
     position: 'absolute',

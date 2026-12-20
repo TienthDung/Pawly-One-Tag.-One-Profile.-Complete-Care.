@@ -31,7 +31,7 @@ import { SpringPressable } from '@/components/MotionPrimitives';
 import { getPawlyPalette, PawlyShadow, PawlySpacing } from '@/constants/theme';
 import { usePetStore } from '@/store/usePetStore';
 
-const SLIDE_EASE = Easing.bezier(0.22, 1, 0.36, 1);
+const SLIDE_EASE = Easing.bezier(0.16, 1, 0.3, 1);
 
 export type SlideDirection = 'right-to-left' | 'left-to-right';
 
@@ -95,12 +95,12 @@ export function DirectionalTabScene({
     translateX.value = fromOffset;
     opacity.value = Platform.OS === 'android' ? 1 : 0.78;
     translateX.value = withTiming(0, {
-      duration: 165,
+      duration: 240,
       easing: SLIDE_EASE,
     });
     if (Platform.OS !== 'android') {
       opacity.value = withTiming(1, {
-        duration: 165,
+        duration: 240,
         easing: Easing.out(Easing.cubic),
       });
     }
@@ -195,8 +195,8 @@ export function PushScreenSlide({
     }
     translateX.value = slideWidth;
     scrimOpacity.value = 0.14;
-    translateX.value = withTiming(0, { duration: 290, easing: SLIDE_EASE });
-    scrimOpacity.value = withTiming(0, { duration: 290, easing: SLIDE_EASE });
+    translateX.value = withTiming(0, { duration: 360, easing: SLIDE_EASE });
+    scrimOpacity.value = withTiming(0, { duration: 360, easing: SLIDE_EASE });
   }, [slideWidth, reducedMotion, translateX, scrimOpacity]);
 
   const slideBack = useCallback(
@@ -210,7 +210,7 @@ export function PushScreenSlide({
       isClosingRef.current = true;
       translateX.value = withTiming(
         slideWidth,
-        { duration: 220, easing: SLIDE_EASE },
+        { duration: 280, easing: SLIDE_EASE },
         (finished) => {
           if (finished) {
             runOnJS(done)();
@@ -318,8 +318,8 @@ export function FullScreenSlideOverlay({
       } else {
         translateX.value = hiddenX;
         backdropOpacity.value = 0;
-        translateX.value = withTiming(0, { duration: 300, easing: SLIDE_EASE });
-        backdropOpacity.value = withTiming(0.22, { duration: 260, easing: SLIDE_EASE });
+        translateX.value = withTiming(0, { duration: 380, easing: SLIDE_EASE });
+        backdropOpacity.value = withTiming(0.22, { duration: 320, easing: SLIDE_EASE });
       }
     }
   }, [mounted, visible, hiddenX, reducedMotion, translateX, backdropOpacity]);
@@ -337,10 +337,10 @@ export function FullScreenSlideOverlay({
       finishClose();
       return;
     }
-    backdropOpacity.value = withTiming(0, { duration: 200 });
+    backdropOpacity.value = withTiming(0, { duration: 250 });
     translateX.value = withTiming(
       hiddenX,
-      { duration: 240, easing: SLIDE_EASE },
+      { duration: 300, easing: SLIDE_EASE },
       (finished) => {
         if (finished) {
           runOnJS(finishClose)();

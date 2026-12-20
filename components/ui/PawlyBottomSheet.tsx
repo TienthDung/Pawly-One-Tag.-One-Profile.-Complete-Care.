@@ -80,21 +80,21 @@ export function PawlyBottomSheet({
       translateY.value = slideOffset;
       backdropOpacity.value = 0;
       backdropOpacity.value = withTiming(1, {
-        duration: 180,
+        duration: 260,
         easing: Easing.out(Easing.cubic),
       });
       translateY.value = withTiming(0, {
-        duration: 240,
-        easing: Easing.bezier(0.22, 1, 0.36, 1),
+        duration: 380,
+        easing: Easing.bezier(0.16, 1, 0.3, 1),
       });
     } else if (mounted) {
       backdropOpacity.value = withTiming(0, {
-        duration: 160,
+        duration: 220,
         easing: Easing.in(Easing.cubic),
       });
       translateY.value = withTiming(
         slideOffset,
-        { duration: 190, easing: Easing.in(Easing.cubic) },
+        { duration: 270, easing: Easing.in(Easing.cubic) },
         (finished) => {
           if (finished) {
             runOnJS(finishUnmount)();
