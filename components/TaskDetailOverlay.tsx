@@ -60,8 +60,10 @@ interface TaskDetailOverlayProps {
   onCloseComplete: () => void;
 }
 
-const SPRING_OPEN = { damping: 28, stiffness: 165, mass: 1.0 };
-const SPRING_CLOSE = { damping: 28, stiffness: 185, mass: 0.95 };
+const OPEN_EASING = Easing.bezier(0.16, 1, 0.3, 1);
+const CLOSE_EASING = Easing.out(Easing.cubic);
+const OPEN_DURATION = 280;
+const CLOSE_DURATION = 220;
 
 /**
  * Shared-Element Detail Overlay morphing smoothly from a Daily Checklist Bento Card
@@ -84,8 +86,12 @@ export function TaskDetailOverlay({
   const progress = useSharedValue(0);
   const dragY = useSharedValue(0);
   const closingRef = useRef(false);
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingEditIdRef = useRef<string | null>(null);
   const onCloseRef = useRef(onCloseComplete);
+  const onEditRef = useRef(onEditTask);
   onCloseRef.current = onCloseComplete;
+  onEditRef.current = onEditTask;
 
   const targetW = Math.min(winW - 24, 520);
   const targetX = (winW - targetW) / 2;
@@ -101,28 +107,64 @@ export function TaskDetailOverlay({
 
   useEffect(() => {
     if (visible && task && origin) {
+      if (closeTimerRef.current) {
+        clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
       closingRef.current = false;
+      pendingEditIdRef.current = null;
       progress.value = 0;
       dragY.value = 0;
-      progress.value = withSpring(1, SPRING_OPEN);
+      progress.value = withTiming(1, {
+        duration: OPEN_DURATION,
+        easing: OPEN_EASING,
+      });
     }
+    return () => {
+      if (closeTimerRef.current) {
+        clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+    };
   }, [visible, task?.id, origin, progress, dragY]);
 
   const finishClose = () => {
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    if (!closingRef.current) return;
+    const editId = pendingEditIdRef.current;
+    pendingEditIdRef.current = null;
     closingRef.current = false;
     onCloseRef.current();
+    if (editId) {
+      // Wait one frame so the native Modal is fully unmounted before pushing /care/task-form
+      requestAnimationFrame(() => {
+        onEditRef.current(editId);
+      });
+    }
   };
 
-  const handleClose = () => {
+  const handleClose = (editTaskId?: string) => {
     if (closingRef.current) return;
     closingRef.current = true;
-    triggerHaptic('light');
-    dragY.value = withTiming(0, { duration: 150, easing: Easing.out(Easing.cubic) });
-    progress.value = withSpring(0, SPRING_CLOSE, (finished) => {
-      if (finished) {
+    pendingEditIdRef.current = editTaskId ?? null;
+    if (!editTaskId) {
+      triggerHaptic('light');
+    }
+    dragY.value = withTiming(0, { duration: 140, easing: CLOSE_EASING });
+    progress.value = withTiming(
+      0,
+      { duration: CLOSE_DURATION, easing: CLOSE_EASING },
+      () => {
         runOnJS(finishClose)();
       }
-    });
+    );
+    // Safety fallback so overlay can never get stuck if animation callback is interrupted
+    closeTimerRef.current = setTimeout(() => {
+      finishClose();
+    }, CLOSE_DURATION + 60);
   };
 
   const panResponder = useMemo(
@@ -182,6 +224,19 @@ export function TaskDetailOverlay({
     opacity: interpolate(progress.value, [0.4, 1], [0, 1]),
   }));
 
+  const grabberAnimStyle = useAnimatedStyle(() => ({
+    height: interpolate(progress.value, [0, 1], [0, 12]),
+    marginBottom: interpolate(progress.value, [0, 1], [0, 6]),
+    opacity: interpolate(progress.value, [0.25, 0.85], [0, 1]),
+    overflow: 'hidden' as const,
+  }));
+
+  const headerZoneAnimStyle = useAnimatedStyle(() => ({
+    paddingTop: interpolate(progress.value, [0, 1], [13, 8]),
+    paddingBottom: interpolate(progress.value, [0, 1], [13, 12]),
+    paddingHorizontal: interpolate(progress.value, [0, 1], [15, 16]),
+  }));
+
   if (!visible || !task || !origin) return null;
 
   const dateLabel = formatDatePill(task.scheduledDate);
@@ -195,14 +250,14 @@ export function TaskDetailOverlay({
       transparent
       statusBarTranslucent
       animationType="none"
-      onRequestClose={handleClose}
+      onRequestClose={() => handleClose()}
     >
       <View style={styles.root}>
         {/* Dimmed Backdrop */}
         <Animated.View style={[styles.backdrop, backdropStyle]}>
           <Pressable
             style={StyleSheet.absoluteFill}
-            onPress={handleClose}
+            onPress={() => handleClose()}
             accessibilityLabel="Close task details"
           />
         </Animated.View>
@@ -217,8 +272,11 @@ export function TaskDetailOverlay({
           ]}
         >
           {/* Draggable Grabber + Continuous Header */}
-          <View {...panResponder.panHandlers} style={styles.headerZone}>
-            <View style={styles.grabberRow}>
+          <Animated.View
+            {...panResponder.panHandlers}
+            style={[styles.headerZone, headerZoneAnimStyle]}
+          >
+            <Animated.View style={[styles.grabberRow, grabberAnimStyle]}>
               <View
                 style={[
                   styles.grabber,
@@ -230,7 +288,7 @@ export function TaskDetailOverlay({
                   },
                 ]}
               />
-            </View>
+            </Animated.View>
 
             <View style={styles.headerTopRow}>
               <View style={styles.titleBlock}>
@@ -250,7 +308,7 @@ export function TaskDetailOverlay({
 
               {/* Circular Orange Button morphing from ↗ to ✕ */}
               <Pressable
-                onPress={handleClose}
+                onPress={() => handleClose()}
                 style={({ pressed }) => [
                   styles.closeCircleBtn,
                   pressed && { opacity: 0.84, transform: [{ scale: 0.94 }] },
@@ -304,7 +362,7 @@ export function TaskDetailOverlay({
                 ) : null}
               </View>
             </View>
-          </View>
+          </Animated.View>
 
           {/* Staggered Expanded Checklist & Notes */}
           <Animated.View style={[styles.detailContainer, detailFadeStyle]}>
@@ -427,8 +485,7 @@ export function TaskDetailOverlay({
               <Pressable
                 onPress={() => {
                   triggerHaptic('selection');
-                  onEditTask(task.id);
-                  handleClose();
+                  handleClose(task.id);
                 }}
                 style={({ pressed }) => [
                   styles.secondaryBtn,
@@ -487,14 +544,10 @@ const styles = StyleSheet.create({
     position: 'absolute',
     overflow: 'hidden',
   },
-  headerZone: {
-    paddingHorizontal: 16,
-    paddingBottom: 12,
-    gap: 10,
-  },
+  headerZone: {},
   grabberRow: {
     alignItems: 'center',
-    paddingTop: 8,
+    justifyContent: 'center',
   },
   grabber: {
     width: 36,
@@ -544,6 +597,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
+    marginTop: 10,
   },
   pillsRow: {
     flexDirection: 'row',

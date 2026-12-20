@@ -50,7 +50,7 @@ import {
 import { PushScreenSlide, SlideBackPressable } from '@/components/FullScreenSlide';
 import { FloatingUndoToast } from '@/components/FloatingUndoToast';
 import { SpringPressable } from '@/components/MotionPrimitives';
-import { PawlyColors, PawlySpacing } from '@/constants/theme';
+import { getPawlyPalette, PawlyColors, PawlySpacing } from '@/constants/theme';
 import { ChatMessage, usePetStore } from '@/store/usePetStore';
 import { triggerHaptic } from '@/utils/haptics';
 
@@ -279,6 +279,7 @@ export default function ChatRoomScreen() {
   const { width: winW } = useWindowDimensions();
   const { roomId } = useLocalSearchParams<{ roomId: string }>();
   const {
+    settings,
     chatRooms,
     chatMessages,
     sendChatMessage,
@@ -288,6 +289,8 @@ export default function ChatRoomScreen() {
     deleteChatMessage,
     restoreChatMessage,
   } = usePetStore();
+  const palette = getPawlyPalette(settings.themeMode);
+  const isDark = settings.themeMode === 'dark';
   const room = chatRooms.find((r) => r.id === roomId) ?? chatRooms[0];
   const messages = chatMessages[room.id] ?? [];
 
@@ -416,16 +419,30 @@ export default function ChatRoomScreen() {
   return (
     <PushScreenSlide>
       <KeyboardAvoidingView
-        style={styles.screen}
+        style={[styles.screen, { backgroundColor: palette.background }]}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <StatusBar style="dark" />
+        <StatusBar style={isDark ? 'light' : 'dark'} />
 
-        {/* White Header + Orange Call / Video Call Container with White Icons */}
-        <View style={[styles.header, { paddingTop: Math.max(insets.top, 14) + 6 }]}>
+        {/* Header + Orange Call / Video Call Container with White Icons */}
+        <View
+          style={[
+            styles.header,
+            {
+              paddingTop: Math.max(insets.top, 14) + 6,
+              backgroundColor: palette.surface,
+              borderBottomColor: palette.border,
+            },
+          ]}
+        >
           <View style={styles.headerLeft}>
-            <SlideBackPressable style={styles.backBtn}>
-              <ArrowLeft size={20} color={PawlyColors.inkDark} />
+            <SlideBackPressable
+              style={[
+                styles.backBtn,
+                isDark && { backgroundColor: palette.surfaceMuted },
+              ]}
+            >
+              <ArrowLeft size={20} color={palette.textPrimary} />
             </SlideBackPressable>
             <View style={styles.avatarWrap}>
               <View style={styles.avatar}>
@@ -434,7 +451,10 @@ export default function ChatRoomScreen() {
               <View style={styles.onlineDot} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={styles.roomTitle} numberOfLines={1}>
+              <Text
+                style={[styles.roomTitle, { color: palette.textPrimary }]}
+                numberOfLines={1}
+              >
                 {room.title}
               </Text>
               <Text style={styles.statusText}>Active now</Text>
@@ -649,12 +669,23 @@ export default function ChatRoomScreen() {
         )}
 
         {replyTo && (
-          <View style={styles.replyBanner}>
+          <View
+            style={[
+              styles.replyBanner,
+              {
+                backgroundColor: palette.surface,
+                borderTopColor: palette.border,
+              },
+            ]}
+          >
             <View style={{ flex: 1 }}>
-              <Text style={styles.replyLabel}>
+              <Text style={[styles.replyLabel, { color: palette.textPrimary }]}>
                 Replying to {replyTo.isMe ? 'yourself' : replyTo.senderName}
               </Text>
-              <Text style={styles.replyPreview} numberOfLines={1}>
+              <Text
+                style={[styles.replyPreview, { color: palette.textSecondary }]}
+                numberOfLines={1}
+              >
                 {replyTo.text}
               </Text>
             </View>
@@ -663,7 +694,7 @@ export default function ChatRoomScreen() {
               hitSlop={8}
               accessibilityLabel="Cancel reply"
             >
-              <X size={16} color={PawlyColors.neutral50} />
+              <X size={16} color={palette.textSecondary} />
             </Pressable>
           </View>
         )}
@@ -672,22 +703,34 @@ export default function ChatRoomScreen() {
         <View
           style={[
             styles.inputRow,
-            { paddingBottom: Math.max(insets.bottom, 14) + 4 },
+            {
+              paddingBottom: Math.max(insets.bottom, 14) + 4,
+              backgroundColor: palette.background,
+              borderTopColor: palette.border,
+            },
             Boolean(reactionTarget) && { opacity: 0 },
           ]}
           pointerEvents={reactionTarget ? 'none' : 'auto'}
         >
-          <View style={styles.inputPill}>
-            <Mic size={18} color={PawlyColors.neutral50} />
+          <View
+            style={[
+              styles.inputPill,
+              {
+                backgroundColor: palette.surface,
+                borderColor: palette.border,
+              },
+            ]}
+          >
+            <Mic size={18} color={palette.textSecondary} />
             <TextInput
               value={draft}
               onChangeText={setDraft}
               placeholder="Message..."
-              placeholderTextColor={PawlyColors.neutral50}
-              style={styles.input}
+              placeholderTextColor={palette.textMuted}
+              style={[styles.input, { color: palette.textPrimary }]}
               onSubmitEditing={handleSend}
             />
-            <Paperclip size={18} color={PawlyColors.neutral50} />
+            <Paperclip size={18} color={palette.textSecondary} />
           </View>
 
           <SpringPressable style={styles.sendCircle} onPress={handleSend}>
@@ -717,6 +760,11 @@ export default function ChatRoomScreen() {
                 entering={FadeIn.duration(110)}
                 style={[
                   styles.messengerEmojiPill,
+                  isDark && {
+                    backgroundColor: palette.surface,
+                    borderColor: palette.border,
+                    borderWidth: 1,
+                  },
                   {
                     top: Math.max(64, reactionAnchor.y - 58),
                     left: reactionTarget.isMe

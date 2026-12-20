@@ -14,7 +14,8 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, type Href } from 'expo-router';
 import { ArrowRight, HeartPulse, ShieldCheck, Users } from 'lucide-react-native';
-import { PawlyColors } from '@/constants/theme';
+import { getPawlyPalette, PawlyColors } from '@/constants/theme';
+import { usePetStore } from '@/store/usePetStore';
 import { triggerHaptic } from '@/utils/haptics';
 
 const BANNER_1 = require('@/assets/images/Banner1.png');
@@ -39,6 +40,9 @@ interface HomeHeroCarouselProps {
  * Auto-advances every 6 seconds and supports manual horizontal swiping.
  */
 export function HomeHeroCarousel({ statusCard }: HomeHeroCarouselProps) {
+  const themeMode = usePetStore((s) => s.settings.themeMode);
+  const palette = getPawlyPalette(themeMode);
+  const isDark = themeMode === 'dark';
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const [cardWidth, setCardWidth] = useState(0);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -125,23 +129,49 @@ export function HomeHeroCarousel({ statusCard }: HomeHeroCarouselProps) {
           <View style={{ width: cardWidth, paddingHorizontal: 16 }}>
             <Pressable
               onPress={() => openRoute('/(tabs)/care')}
-              style={[styles.bannerCard, styles.banner1Card]}
+              style={[
+                styles.bannerCard,
+                styles.banner1Card,
+                isDark && { backgroundColor: palette.surface, borderColor: palette.border },
+              ]}
             >
               <LinearGradient
-                colors={['#FFFFFF', '#FFF5EA']}
+                colors={isDark ? ['#1C1C1C', '#2B1F16'] : ['#FFFFFF', '#FFF5EA']}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
                 style={StyleSheet.absoluteFill}
               />
               <View style={styles.banner1TextCol}>
                 <View style={styles.kickerRow}>
-                  <Users size={12.5} color={PawlyColors.primaryPressed} strokeWidth={2.4} />
-                  <Text style={[styles.kickerText, { color: PawlyColors.primaryPressed }]}>
+                  <Users
+                    size={12.5}
+                    color={isDark ? PawlyColors.primary : PawlyColors.primaryPressed}
+                    strokeWidth={2.4}
+                  />
+                  <Text
+                    style={[
+                      styles.kickerText,
+                      { color: isDark ? PawlyColors.primary : PawlyColors.primaryPressed },
+                    ]}
+                  >
                     Family Care
                   </Text>
                 </View>
-                <Text style={styles.bannerTitleDark}>Care Together</Text>
-                <Text style={styles.bannerSubDark} numberOfLines={2}>
+                <Text
+                  style={[
+                    styles.bannerTitleDark,
+                    isDark && { color: palette.textPrimary },
+                  ]}
+                >
+                  Care Together
+                </Text>
+                <Text
+                  style={[
+                    styles.bannerSubDark,
+                    isDark && { color: palette.textSecondary },
+                  ]}
+                  numberOfLines={2}
+                >
                   Share feeding & walks in real time
                 </Text>
                 <View style={[styles.ctaPill, styles.ctaPillRow]}>
@@ -162,10 +192,14 @@ export function HomeHeroCarousel({ statusCard }: HomeHeroCarouselProps) {
           <View style={{ width: cardWidth, paddingHorizontal: 16 }}>
             <Pressable
               onPress={() => openRoute('/(tabs)/health')}
-              style={[styles.bannerCard, styles.banner2Card]}
+              style={[
+                styles.bannerCard,
+                styles.banner2Card,
+                isDark && { backgroundColor: palette.surface, borderColor: palette.border },
+              ]}
             >
               <LinearGradient
-                colors={['#FFFFFF', '#FDEBD9']}
+                colors={isDark ? ['#1C1C1C', '#302016'] : ['#FFFFFF', '#FDEBD9']}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
                 style={StyleSheet.absoluteFill}
@@ -173,15 +207,40 @@ export function HomeHeroCarousel({ statusCard }: HomeHeroCarouselProps) {
               <View style={styles.banner2TopRow}>
                 <View style={{ flex: 1, gap: 2 }}>
                   <View style={styles.kickerRow}>
-                    <HeartPulse size={12.5} color={PawlyColors.primaryPressed} strokeWidth={2.4} />
-                    <Text style={[styles.kickerText, { color: PawlyColors.primaryPressed }]}>
+                    <HeartPulse
+                      size={12.5}
+                      color={isDark ? PawlyColors.primary : PawlyColors.primaryPressed}
+                      strokeWidth={2.4}
+                    />
+                    <Text
+                      style={[
+                        styles.kickerText,
+                        { color: isDark ? PawlyColors.primary : PawlyColors.primaryPressed },
+                      ]}
+                    >
                       Health Vault
                     </Text>
                   </View>
-                  <Text style={styles.bannerTitleDark}>Every Pet. One App.</Text>
+                  <Text
+                    style={[
+                      styles.bannerTitleDark,
+                      isDark && { color: palette.textPrimary },
+                    ]}
+                  >
+                    Every Pet. One App.
+                  </Text>
                 </View>
-                <View style={styles.banner2Badge}>
-                  <ArrowRight size={14} color={PawlyColors.primaryPressed} strokeWidth={2.5} />
+                <View
+                  style={[
+                    styles.banner2Badge,
+                    isDark && { backgroundColor: 'rgba(245, 146, 69, 0.2)' },
+                  ]}
+                >
+                  <ArrowRight
+                    size={14}
+                    color={isDark ? PawlyColors.primary : PawlyColors.primaryPressed}
+                    strokeWidth={2.5}
+                  />
                 </View>
               </View>
 
@@ -197,23 +256,49 @@ export function HomeHeroCarousel({ statusCard }: HomeHeroCarouselProps) {
           <View style={{ width: cardWidth, paddingHorizontal: 16 }}>
             <Pressable
               onPress={() => openRoute('/(tabs)/safety')}
-              style={[styles.bannerCard, styles.banner3Card]}
+              style={[
+                styles.bannerCard,
+                styles.banner3Card,
+                isDark && { backgroundColor: palette.surface, borderColor: palette.border },
+              ]}
             >
               <LinearGradient
-                colors={['#FFF6EE', '#FFDDC0']}
+                colors={isDark ? ['#1C1C1C', '#342214'] : ['#FFF6EE', '#FFDDC0']}
                 start={{ x: 0, y: 0.2 }}
                 end={{ x: 1, y: 1 }}
                 style={StyleSheet.absoluteFill}
               />
               <View style={styles.banner3TextCol}>
                 <View style={styles.kickerRow}>
-                  <ShieldCheck size={13} color={PawlyColors.primaryPressed} strokeWidth={2.4} />
-                  <Text style={[styles.kickerText, { color: PawlyColors.primaryPressed }]}>
+                  <ShieldCheck
+                    size={13}
+                    color={isDark ? PawlyColors.primary : PawlyColors.primaryPressed}
+                    strokeWidth={2.4}
+                  />
+                  <Text
+                    style={[
+                      styles.kickerText,
+                      { color: isDark ? PawlyColors.primary : PawlyColors.primaryPressed },
+                    ]}
+                  >
                     Smart Tag Safety
                   </Text>
                 </View>
-                <Text style={styles.bannerTitleDark}>Instant Lost Mode</Text>
-                <Text style={styles.bannerSubDark} numberOfLines={2}>
+                <Text
+                  style={[
+                    styles.bannerTitleDark,
+                    isDark && { color: palette.textPrimary },
+                  ]}
+                >
+                  Instant Lost Mode
+                </Text>
+                <Text
+                  style={[
+                    styles.bannerSubDark,
+                    isDark && { color: palette.textSecondary },
+                  ]}
+                  numberOfLines={2}
+                >
                   One tap locks GPS & collar alerts
                 </Text>
                 <View style={styles.ctaPill}>

@@ -111,6 +111,8 @@ function CoverPawWatermark({
   );
 }
 
+const DEFAULT_OWNER_AVATAR = require('@/assets/images/MyAvatar.jpg');
+
 export default function ProfileTabScreen() {
   const insets = useSafeAreaInsets();
   const {
@@ -348,20 +350,11 @@ export default function ProfileTabScreen() {
                   ]}
                   accessibilityLabel="Change owner avatar"
                 >
-                  {user.avatarUri ? (
-                    <Image
-                      source={{ uri: user.avatarUri }}
-                      style={styles.avatarImage}
-                      resizeMode="cover"
-                    />
-                  ) : (
-                    <LinearGradient
-                      colors={[PawlyColors.primary300, PawlyColors.primary500]}
-                      style={styles.avatarFallback}
-                    >
-                      <Text style={styles.avatarInitials}>{initials}</Text>
-                    </LinearGradient>
-                  )}
+                  <Image
+                    source={user.avatarUri ? { uri: user.avatarUri } : DEFAULT_OWNER_AVATAR}
+                    style={styles.avatarImage}
+                    resizeMode="cover"
+                  />
                 </SpringPressable>
 
                 <View style={styles.identityTextWrap}>
@@ -739,19 +732,11 @@ export default function ProfileTabScreen() {
                     ]}
                     accessibilityLabel="Preview and change avatar"
                   >
-                    {draftAvatarUri ? (
-                      <Image
-                        source={{ uri: draftAvatarUri }}
-                        style={styles.previewAvatarImg}
-                      />
-                    ) : (
-                      <LinearGradient
-                        colors={[PawlyColors.primary300, PawlyColors.primary500]}
-                        style={styles.previewAvatarImg}
-                      >
-                        <Text style={styles.previewInitials}>{initials}</Text>
-                      </LinearGradient>
-                    )}
+                    <Image
+                      source={draftAvatarUri ? { uri: draftAvatarUri } : DEFAULT_OWNER_AVATAR}
+                      style={styles.previewAvatarImg}
+                      resizeMode="cover"
+                    />
                     <View style={styles.previewAvatarCam}>
                       <Camera size={11} color="#FFFFFF" />
                     </View>

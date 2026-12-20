@@ -18,8 +18,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path, Rect } from 'react-native-svg';
 import Animated, {
   Easing,
+  Extrapolation,
+  interpolate,
   runOnJS,
   SlideInDown,
+  useAnimatedScrollHandler,
   useAnimatedStyle,
   useSharedValue,
   withRepeat,
@@ -446,6 +449,8 @@ function TaskCheckInSheetBody({
   );
 }
 
+const DEFAULT_OWNER_AVATAR = require('@/assets/images/MyAvatar.jpg');
+
 export default function HomeTabScreen() {
   const insets = useSafeAreaInsets();
   const {
@@ -471,6 +476,18 @@ export default function HomeTabScreen() {
   const [activeTask, setActiveTask] = useState<CareTask | null>(null);
   const [expandedOrigin, setExpandedOrigin] = useState<TaskCardOrigin | null>(null);
   const pendingReopenRef = useRef<{ task: CareTask; origin: TaskCardOrigin } | null>(null);
+  const lastExpandedRef = useRef<{ task: CareTask; origin: TaskCardOrigin } | null>(null);
+  const scrollY = useSharedValue(0);
+
+  const handleHomeScroll = useAnimatedScrollHandler({
+    onScroll: (event) => {
+      scrollY.value = event.contentOffset.y;
+    },
+  });
+
+  const orangeUnderlayStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(scrollY.value, [0, 44], [1, 0], Extrapolation.CLAMP),
+  }));
 
   useFocusEffect(
     useCallback(() => {
@@ -632,6 +649,7 @@ export default function HomeTabScreen() {
           isExpandedSource={isExpandedSource}
           isOtherExpanded={isOtherExpanded}
           onExpand={(origin) => {
+            lastExpandedRef.current = { task, origin };
             setExpandedOrigin(origin);
             setActiveTask(task);
           }}
@@ -652,24 +670,29 @@ export default function HomeTabScreen() {
       {/* Nearly-white backdrop with ultra-light orange ambient spots behind white blur glass */}
       <PawlyAmbientBackground />
 
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.content}
-        contentInsetAdjustmentBehavior="never"
-        automaticallyAdjustContentInsets={false}
-        showsVerticalScrollIndicator={false}
-        bounces={false}
+      {/* Layer 1 (Bottom): Solid full-width orange linear backdrop (no rounded border, prevents UI clip/crash) */}
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          styles.headerUnderlay,
+          { height: Math.max(insets.top, 18) + 136 },
+          orangeUnderlayStyle,
+        ]}
       >
-        {/* Top Orange-to-White Gradient Header */}
         <LinearGradient
-          colors={[
-            '#E67C32',
-            PawlyColors.primary500,
-            PawlyColors.primary,
-            isDark ? 'rgba(79, 43, 23, 0.4)' : 'rgba(252, 219, 193, 0.55)',
-            'rgba(255, 255, 255, 0)',
-          ]}
-          locations={[0, 0.28, 0.56, 0.82, 1]}
+          colors={['#E67C32', PawlyColors.primary500, PawlyColors.primary]}
+          locations={[0, 0.45, 1]}
+          start={{ x: 0.5, y: 0 }}
+          end={{ x: 0.5, y: 1 }}
+          style={StyleSheet.absoluteFill}
+        />
+      </Animated.View>
+
+      {/* Layer 2 (Top): Fixed Header with static rounded bottom corners */}
+      <View style={styles.fixedHeaderWrap}>
+        <LinearGradient
+          colors={['#E67C32', PawlyColors.primary500, PawlyColors.primary]}
+          locations={[0, 0.45, 1]}
           start={{ x: 0.5, y: 0 }}
           end={{ x: 0.5, y: 1 }}
           style={[
@@ -686,22 +709,11 @@ export default function HomeTabScreen() {
               scaleTo={0.96}
             >
               <View style={[styles.ownerAvatar, PawlyShadow.floating]}>
-                {user.avatarUri ? (
-                  <Image
-                    source={{ uri: user.avatarUri }}
-                    style={styles.ownerAvatarImg}
-                    resizeMode="cover"
-                  />
-                ) : (
-                  <Text style={styles.ownerInitials}>
-                    {(user?.displayName || 'Dung Tran')
-                      .split(' ')
-                      .map((w) => w[0])
-                      .join('')
-                      .slice(0, 2)
-                      .toUpperCase()}
-                  </Text>
-                )}
+                <Image
+                  source={user.avatarUri ? { uri: user.avatarUri } : DEFAULT_OWNER_AVATAR}
+                  style={styles.ownerAvatarImg}
+                  resizeMode="cover"
+                />
               </View>
               <View>
                 <Text style={styles.welcomeLabel}>Welcome back</Text>
@@ -770,7 +782,7 @@ export default function HomeTabScreen() {
             </View>
           </View>
 
-          {/* Frosted Blur Glass Search Bar */}
+          {/* Search Bar */}
           <GlassSurface
             variant="pill"
             borderRadius={23}
@@ -785,7 +797,31 @@ export default function HomeTabScreen() {
               style={[styles.searchInput, { color: palette.textPrimary }]}
             />
           </GlassSurface>
+        </LinearGradient>
+      </View>
 
+      <Animated.ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.content}
+        contentInsetAdjustmentBehavior="never"
+        automaticallyAdjustContentInsets={false}
+        showsVerticalScrollIndicator={false}
+        bounces={false}
+        onScroll={handleHomeScroll}
+        scrollEventThrottle={16}
+      >
+        {/* Seamless orange-to-background continuation behind Hero Carousel */}
+        <LinearGradient
+          colors={[
+            PawlyColors.primary,
+            isDark ? 'rgba(79, 43, 23, 0.36)' : 'rgba(252, 219, 193, 0.55)',
+            isDark ? 'rgba(0, 0, 0, 0)' : 'rgba(255, 255, 255, 0)',
+          ]}
+          locations={[0, 0.58, 1]}
+          start={{ x: 0.5, y: 0 }}
+          end={{ x: 0.5, y: 1 }}
+          style={styles.carouselBackdrop}
+        >
           {/* Swipeable Hero Carousel: Full-bleed edges with padding between banners */}
           <StaggerCard index={0} style={{ marginHorizontal: -PawlySpacing.lg }}>
             <HomeHeroCarousel
@@ -950,7 +986,7 @@ export default function HomeTabScreen() {
             </SpringPressable>
           )}
         </View>
-      </ScrollView>
+      </Animated.ScrollView>
 
       {/* Full-Screen Left-to-Right "All Checklists" Component when pressing "More" */}
       <FullScreenSlideOverlay
@@ -1067,15 +1103,13 @@ export default function HomeTabScreen() {
         onTogglePet={toggleCareTaskCheckIn}
         onMarkAllDone={toggleCareTaskAllPets}
         onEditTask={(taskId) => {
-          if (liveModalTask && expandedOrigin) {
-            pendingReopenRef.current = { task: liveModalTask, origin: expandedOrigin };
+          if (lastExpandedRef.current) {
+            pendingReopenRef.current = lastExpandedRef.current;
           }
-          setTimeout(() => {
-            router.push({
-              pathname: '/care/task-form',
-              params: { taskId },
-            } as Href);
-          }, 280);
+          router.push({
+            pathname: '/care/task-form',
+            params: { taskId },
+          } as Href);
         }}
         onCloseComplete={() => {
           setActiveTask(null);
@@ -1098,7 +1132,7 @@ export default function HomeTabScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#FFFFFF', position: 'relative' },
+  screen: { flex: 1, position: 'relative' },
   ambientLayer: {
     position: 'absolute',
     left: 0,
@@ -1170,10 +1204,28 @@ const styles = StyleSheet.create({
   scroll: { flex: 1 },
   content: { paddingBottom: 128, gap: 16 },
   flex1: { flex: 1 },
+  headerUnderlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 0,
+  },
+  fixedHeaderWrap: {
+    borderBottomLeftRadius: 26,
+    borderBottomRightRadius: 26,
+    overflow: 'hidden',
+    zIndex: 10,
+  },
   gradientHeader: {
     paddingHorizontal: PawlySpacing.lg,
     paddingBottom: 14,
     gap: 14,
+  },
+  carouselBackdrop: {
+    paddingHorizontal: PawlySpacing.lg,
+    paddingTop: 2,
+    paddingBottom: 14,
   },
   headerRow: {
     flexDirection: 'row',

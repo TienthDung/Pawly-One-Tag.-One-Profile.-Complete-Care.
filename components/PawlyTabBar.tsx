@@ -3,11 +3,9 @@ import {
   AccessibilityInfo,
   LayoutChangeEvent,
   PanResponder,
-  Platform,
   Pressable,
   StyleSheet,
   Text,
-  useWindowDimensions,
   View,
 } from 'react-native';
 import { Tabs } from 'expo-router';
@@ -23,8 +21,6 @@ import {
   getPawlyPalette,
   PawlyColors,
   PawlyLayout,
-  PawlyRadius,
-  PawlyShadow,
 } from '@/constants/theme';
 import { usePetStore } from '@/store/usePetStore';
 import { triggerHaptic } from '@/utils/haptics';
@@ -40,18 +36,22 @@ const TAB_LIST: { key: TabKey; label: string }[] = [
   { key: 'profile', label: 'Profile' },
 ];
 
-const BAR_PADDING = 6;
 const BAR_HEIGHT = 64;
+const BUBBLE_SIZE = 54;
+const BUBBLE_LIFT = 27; // Bubble center sits at y = 0 (top edge of bar)
+const HORIZONTAL_PADDING = 10;
+
+const ICON_RISE_PX = 27; // Bubble center is y=0; resting icon center is y=27 -> exact dead center
 
 /**
- * Pure react-native-svg icons with explicit stroke/fill on every child shape
+ * Pure react-native-svg icons with explicit fill/stroke on every child shape
  * so Android, iOS, and Web render crisply with zero black-fill glitches.
  */
 function TabIcon({
   name,
   filled,
   color,
-  size = 21,
+  size = 22,
 }: {
   name: TabKey;
   filled: boolean;
@@ -70,7 +70,7 @@ function TabIcon({
                 d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2h-4v-7a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v7H5a2 2 0 0 1-2-2v-9z"
                 fill={color}
                 stroke={color}
-                strokeWidth={1.2}
+                strokeWidth={1.1}
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
@@ -208,7 +208,7 @@ function TabIcon({
             d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"
             fill={filled ? color : 'none'}
             stroke={color}
-            strokeWidth={filled ? 1.5 : sw}
+            strokeWidth={filled ? 1.4 : sw}
             strokeLinecap="round"
             strokeLinejoin="round"
           />
@@ -251,24 +251,52 @@ function TabIcon({
 }
 
 /**
- * Apple HIG Floating Pill Tab Bar (Navigation Layer).
- * - 100% pure React Native + Reanimated (zero HTML/CSS/Lucian code)
- * - >= 44pt touch targets, sliding active orange pill, press-and-hold drag scrub
- * - Liquid Glass BlurView on iOS; clean elevated chrome on Android & Web
- * - Centered tablet-friendly maxWidth + safe area bottom inset
+ * Generates a double-width solid bar SVG path with a smooth curved concave notch
+ * carved at its exact horizontal center (`cx = barWidth`).
+ * Shifting the sheet horizontally via Reanimated `translateX = centerX - barWidth`
+ * glides the real cutout across the bar at 60fps on iOS, Android, and Web.
+ */
+function buildNotchSheetPaths(barWidth: number, totalHeight: number) {
+  const sheetW = barWidth * 2;
+  const cx = barWidth;
+
+  const topContour = [
+    `M 0 0`,
+    `L ${cx - 48} 0`,
+    `C ${cx - 37} 0 ${cx - 35} 2 ${cx - 33} 10`,
+    `C ${cx - 29} 26 ${cx - 16} 34 ${cx} 34`,
+    `C ${cx + 16} 34 ${cx + 29} 26 ${cx + 33} 10`,
+    `C ${cx + 35} 2 ${cx + 37} 0 ${cx + 48} 0`,
+    `L ${sheetW} 0`,
+  ].join(' ');
+
+  const fillPath = `${topContour} L ${sheetW} ${totalHeight} L 0 ${totalHeight} Z`;
+
+  return { sheetW, topContour, fillPath };
+}
+
+/**
+ * Solid Bottom Notched Tab Bar (iOS, Android & Web).
+ * - Pure react-native-svg + Reanimated (no CSS mask, no moving BlurView lag)
+ * - Floating orange bubble with filled white active icon
+ * - Compact labels tucked tight under icons; muted gray inactive icons
+ * - Press-and-hold drag scrubbing across tabs; taps respond immediately
  */
 export function PawlyTabBar({ state, navigateToTab, emitter }: TabBarProps) {
   const insets = useSafeAreaInsets();
-  const { width: winW } = useWindowDimensions();
   const themeMode = usePetStore((s) => s.settings.themeMode);
   const lostCount = usePetStore(
     (s) => s.pets.filter((p) => p.lostMode && !p.archived).length
   );
   const palette = getPawlyPalette(themeMode);
+  const isDark = themeMode === 'dark';
 
   const [barWidth, setBarWidth] = useState(0);
   const [dragIdx, setDragIdx] = useState<number | null>(null);
   const [reducedMotion, setReducedMotion] = useState(false);
+
+  const safeBottom = Math.max(insets.bottom, 0);
+  const totalHeight = BAR_HEIGHT + safeBottom;
 
   const activeRouteKey = state.routes[state.index]?.key;
   const visibleTabs = useMemo(
@@ -294,16 +322,23 @@ export function PawlyTabBar({ state, navigateToTab, emitter }: TabBarProps) {
   );
   const visualIndex = dragIdx ?? activeIndex;
 
-  const innerWidth = Math.max(0, barWidth - BAR_PADDING * 2);
+  const innerWidth = Math.max(0, barWidth - HORIZONTAL_PADDING * 2);
   const slotWidth = visibleTabs.length > 0 ? innerWidth / visibleTabs.length : 0;
 
-  const pillX = useSharedValue(0);
-  const slotWidthRef = useRef(slotWidth);
+  const centerForIndex = (idx: number) =>
+    HORIZONTAL_PADDING + idx * slotWidth + slotWidth / 2;
+
+  const notchCenterX = useSharedValue(0);
+  const barWidthSV = useSharedValue(0);
+  const initializedRef = useRef(false);
+  const barWidthRef = useRef(0);
+  const slotWidthRef = useRef(0);
   const activeIdxRef = useRef(activeIndex);
   const dragIdxRef = useRef<number | null>(null);
-  const startXRef = useRef(0);
+  const startCenterXRef = useRef(0);
   const visibleTabsRef = useRef(visibleTabs);
 
+  barWidthRef.current = barWidth;
   slotWidthRef.current = slotWidth;
   activeIdxRef.current = activeIndex;
   visibleTabsRef.current = visibleTabs;
@@ -313,17 +348,19 @@ export function PawlyTabBar({ state, navigateToTab, emitter }: TabBarProps) {
   }, []);
 
   useEffect(() => {
-    if (slotWidth <= 0 || dragIdxRef.current !== null) return;
-    const target = activeIndex * slotWidth;
-    if (reducedMotion) {
-      pillX.value = target;
+    if (barWidth <= 0 || slotWidth <= 0 || dragIdxRef.current !== null) return;
+    const target = centerForIndex(activeIndex);
+    if (!initializedRef.current || reducedMotion) {
+      notchCenterX.value = target;
+      initializedRef.current = true;
     } else {
-      pillX.value = withTiming(target, {
+      notchCenterX.value = withTiming(target, {
         duration: 180,
         easing: Easing.out(Easing.cubic),
       });
     }
-  }, [activeIndex, slotWidth, reducedMotion, pillX]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [barWidth, slotWidth, activeIndex, reducedMotion]);
 
   const navigateToIndex = (idx: number) => {
     const item = visibleTabsRef.current[idx];
@@ -345,18 +382,24 @@ export function PawlyTabBar({ state, navigateToTab, emitter }: TabBarProps) {
           Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy) * 1.2,
         onPanResponderGrant: () => {
           const sw = slotWidthRef.current;
-          startXRef.current = activeIdxRef.current * sw;
-          dragIdxRef.current = activeIdxRef.current;
-          setDragIdx(activeIdxRef.current);
+          const idx = activeIdxRef.current;
+          startCenterXRef.current = HORIZONTAL_PADDING + idx * sw + sw / 2;
+          dragIdxRef.current = idx;
+          setDragIdx(idx);
         },
         onPanResponderMove: (_evt, g) => {
           const sw = slotWidthRef.current;
           const count = visibleTabsRef.current.length;
           if (sw <= 0 || count === 0) return;
-          const maxX = sw * (count - 1);
-          const nextX = Math.max(0, Math.min(maxX, startXRef.current + g.dx));
-          pillX.value = nextX;
-          const hovered = Math.max(0, Math.min(count - 1, Math.round(nextX / sw)));
+          const minC = HORIZONTAL_PADDING + sw / 2;
+          const maxC = HORIZONTAL_PADDING + sw * (count - 0.5);
+          const nextX = Math.max(minC, Math.min(maxC, startCenterXRef.current + g.dx));
+          notchCenterX.value = nextX;
+
+          const hovered = Math.max(
+            0,
+            Math.min(count - 1, Math.floor((nextX - HORIZONTAL_PADDING) / sw))
+          );
           if (hovered !== dragIdxRef.current) {
             dragIdxRef.current = hovered;
             setDragIdx(hovered);
@@ -369,7 +412,8 @@ export function PawlyTabBar({ state, navigateToTab, emitter }: TabBarProps) {
           dragIdxRef.current = null;
           setDragIdx(null);
           if (sw > 0) {
-            pillX.value = withTiming(targetIdx * sw, {
+            const targetX = HORIZONTAL_PADDING + targetIdx * sw + sw / 2;
+            notchCenterX.value = withTiming(targetX, {
               duration: 160,
               easing: Easing.out(Easing.cubic),
             });
@@ -380,10 +424,12 @@ export function PawlyTabBar({ state, navigateToTab, emitter }: TabBarProps) {
         },
         onPanResponderTerminate: () => {
           const sw = slotWidthRef.current;
+          const idx = activeIdxRef.current;
           dragIdxRef.current = null;
           setDragIdx(null);
           if (sw > 0) {
-            pillX.value = withTiming(activeIdxRef.current * sw, {
+            const targetX = HORIZONTAL_PADDING + idx * sw + sw / 2;
+            notchCenterX.value = withTiming(targetX, {
               duration: 160,
               easing: Easing.out(Easing.cubic),
             });
@@ -391,61 +437,79 @@ export function PawlyTabBar({ state, navigateToTab, emitter }: TabBarProps) {
         },
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [pillX, navigateToTab]
+    [notchCenterX, navigateToTab]
   );
 
-  const pillAnimStyle = useAnimatedStyle(() => ({
-    width: slotWidth,
-    transform: [{ translateX: pillX.value }],
+  const notchPaths = useMemo(
+    () => (barWidth > 0 ? buildNotchSheetPaths(barWidth, totalHeight) : null),
+    [barWidth, totalHeight]
+  );
+
+  const sheetAnimStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: notchCenterX.value - barWidthSV.value }],
+  }));
+
+  const bubbleAnimStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: notchCenterX.value - BUBBLE_SIZE / 2 }],
   }));
 
   const handleLayout = (e: LayoutChangeEvent) => {
-    setBarWidth(e.nativeEvent.layout.width);
+    const w = e.nativeEvent.layout.width;
+    barWidthSV.value = w;
+    setBarWidth(w);
   };
 
-  const isTablet = winW >= PawlyLayout.tabletBreakpoint;
-  const bottomOffset = Math.max(insets.bottom, 10);
+  const inactiveIconColor = isDark ? 'rgba(255,255,255,0.56)' : '#888789';
+  const inactiveLabelColor = isDark ? 'rgba(255,255,255,0.56)' : '#888789';
 
   return (
-    <View
-      pointerEvents="box-none"
-      style={[
-        styles.outerWrap,
-        {
-          paddingBottom: bottomOffset,
-          paddingHorizontal: isTablet ? 24 : 14,
-        },
-      ]}
-    >
+    <View pointerEvents="box-none" style={styles.outerWrap}>
       <View
         {...panResponder.panHandlers}
         onLayout={handleLayout}
-        style={[
-          styles.pillShell,
-          PawlyShadow.floating,
-          {
-            backgroundColor: palette.surface,
-            borderColor: palette.border,
-          },
-        ]}
+        style={[styles.barContainer, { height: totalHeight }]}
       >
-        {slotWidth > 0 ? (
+        {/* Solid clipped bar surface with real concave curved notch */}
+        {notchPaths ? (
+          <View pointerEvents="none" style={styles.notchClip}>
+            <Animated.View
+              style={[
+                {
+                  width: notchPaths.sheetW,
+                  height: totalHeight,
+                },
+                sheetAnimStyle,
+              ]}
+            >
+              <Svg width={notchPaths.sheetW} height={totalHeight}>
+                <Path d={notchPaths.fillPath} fill={palette.surface} stroke="none" />
+                <Path
+                  d={notchPaths.topContour}
+                  fill="none"
+                  stroke={palette.border}
+                  strokeWidth={1}
+                />
+              </Svg>
+            </Animated.View>
+          </View>
+        ) : null}
+
+        {/* Floating solid orange active bubble */}
+        {barWidth > 0 ? (
           <Animated.View
             pointerEvents="none"
             style={[
-              styles.activePill,
-              { backgroundColor: PawlyColors.primary },
-              pillAnimStyle,
+              styles.bubble,
+              bubbleAnimStyle,
             ]}
           />
         ) : null}
 
-        <View style={styles.tabsRow}>
+        {/* 5 tab slots */}
+        <View style={[styles.tabsRow, { height: BAR_HEIGHT }]}>
           {visibleTabs.map((item, idx) => {
             const isSelected = idx === visualIndex;
-            const showBadge = item.key === 'safety' && lostCount > 0;
-            const iconColor = isSelected ? '#FFFFFF' : palette.textMuted;
-            const labelColor = isSelected ? '#FFFFFF' : palette.textSecondary;
+            const showBadge = item.key === 'safety' && lostCount > 0 && !isSelected;
 
             return (
               <Pressable
@@ -459,37 +523,36 @@ export function PawlyTabBar({ state, navigateToTab, emitter }: TabBarProps) {
                 accessibilityLabel={item.label}
                 style={styles.tabButton}
               >
-                <View style={styles.iconWrap}>
+                <View
+                  style={[
+                    styles.iconWrap,
+                    isSelected && { transform: [{ translateY: -ICON_RISE_PX }] },
+                  ]}
+                >
                   <TabIcon
                     name={item.key}
                     filled={isSelected}
-                    color={iconColor}
-                    size={21}
+                    color={isSelected ? '#FFFFFF' : inactiveIconColor}
+                    size={isSelected ? 24 : 21}
                   />
                   {showBadge ? (
                     <View
                       style={[
                         styles.badge,
-                        {
-                          backgroundColor: isSelected ? '#FFFFFF' : palette.lostBorder,
-                        },
+                        { backgroundColor: palette.lostBorder },
                       ]}
                     >
-                      <Text
-                        style={[
-                          styles.badgeText,
-                          { color: isSelected ? palette.lostBorder : '#FFFFFF' },
-                        ]}
-                      >
-                        {lostCount}
-                      </Text>
+                      <Text style={styles.badgeText}>{lostCount}</Text>
                     </View>
                   ) : null}
                 </View>
+
                 <Text
                   style={[
                     styles.tabLabel,
-                    { color: labelColor },
+                    {
+                      color: isSelected ? PawlyColors.primary : inactiveLabelColor,
+                    },
                     isSelected && styles.tabLabelActive,
                   ]}
                   numberOfLines={1}
@@ -513,43 +576,58 @@ const styles = StyleSheet.create({
     bottom: 0,
     alignItems: 'center',
   },
-  pillShell: {
+  barContainer: {
     width: '100%',
-    maxWidth: 460,
-    height: BAR_HEIGHT,
-    borderRadius: PawlyRadius.pill,
-    borderWidth: StyleSheet.hairlineWidth,
-    overflow: 'hidden',
-    padding: BAR_PADDING,
-    justifyContent: 'center',
+    maxWidth: 480,
+    position: 'relative',
   },
-  activePill: {
+  notchClip: {
     position: 'absolute',
-    left: BAR_PADDING,
-    top: BAR_PADDING,
-    bottom: BAR_PADDING,
-    borderRadius: PawlyRadius.pill,
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    overflow: 'hidden',
+  },
+  bubble: {
+    position: 'absolute',
+    left: 0,
+    top: -BUBBLE_LIFT,
+    width: BUBBLE_SIZE,
+    height: BUBBLE_SIZE,
+    borderRadius: BUBBLE_SIZE / 2,
+    backgroundColor: PawlyColors.primary,
+    shadowColor: '#F59245',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.36,
+    shadowRadius: 10,
+    elevation: 8,
   },
   tabsRow: {
-    flex: 1,
     flexDirection: 'row',
-    alignItems: 'center',
+    paddingHorizontal: HORIZONTAL_PADDING,
+    alignItems: 'flex-end',
   },
   tabButton: {
     flex: 1,
     minHeight: PawlyLayout.minTouchTarget,
-    height: '100%',
+    height: BAR_HEIGHT,
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'flex-end',
+    paddingBottom: 9,
     gap: 2,
   },
   iconWrap: {
-    position: 'relative',
+    width: 28,
+    height: 28,
     alignItems: 'center',
     justifyContent: 'center',
+    position: 'relative',
   },
   tabLabel: {
-    fontSize: 10.5,
+    fontSize: 10,
     lineHeight: 12,
     fontWeight: '500',
     letterSpacing: 0.05,
@@ -559,8 +637,8 @@ const styles = StyleSheet.create({
   },
   badge: {
     position: 'absolute',
-    top: -4,
-    right: -10,
+    top: -2,
+    right: -6,
     minWidth: 16,
     height: 16,
     borderRadius: 8,
@@ -571,6 +649,7 @@ const styles = StyleSheet.create({
   badgeText: {
     fontSize: 9.5,
     fontWeight: '800',
+    color: '#FFFFFF',
   },
 });
 
