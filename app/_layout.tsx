@@ -63,6 +63,7 @@ export default function RootLayout() {
           }}
         />
         <Stack.Screen name="safety/scan-qr" />
+        <Stack.Screen name="safety/pet-map" />
         <Stack.Screen name="safety/bulk-lost" />
         <Stack.Screen name="safety/public-preview" />
         <Stack.Screen name="chat/index" />

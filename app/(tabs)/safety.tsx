@@ -90,8 +90,11 @@ export default function SafetyTabScreen() {
     activePets.find((p) => p.id === mapPinPetId) ?? null;
 
   const handleOpenPetMap = () => {
-    setMapFocusPetId(scopedPets[0]?.id ?? activePets[0]?.id ?? 'pet-bo');
-    setMapOpen(true);
+    const focusId = scopedPets[0]?.id ?? activePets[0]?.id ?? 'pet-bo';
+    router.push({
+      pathname: '/safety/pet-map',
+      params: { petId: focusId },
+    });
   };
 
   const handleReportLostPress = () => {
@@ -181,7 +184,12 @@ export default function SafetyTabScreen() {
               {scopedPets.map((pet) => (
                 <SpringPressable
                   key={pet.id}
-                  onPress={() => setSelectedTagPetId(pet.id)}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/safety/pet-map',
+                      params: { petId: pet.id },
+                    })
+                  }
                   scaleTo={0.97}
                 >
                   {pet.lostMode ? (

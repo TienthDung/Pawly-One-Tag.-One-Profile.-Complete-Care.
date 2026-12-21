@@ -1,9 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, SlideInDown } from 'react-native-reanimated';
+import { router } from 'expo-router';
 import {
   AlertTriangle,
   BellRing,
+  Navigation,
   Nfc,
   ShieldCheck,
   Volume2,
@@ -21,6 +23,7 @@ import {
   PawlySpacing,
 } from '@/constants/theme';
 import { PetProfile, usePetStore } from '@/store/usePetStore';
+import { triggerHaptic } from '@/utils/haptics';
 
 /**
  * Plays a gentle collar-tag chime tone on Web using Web Audio API
@@ -190,6 +193,30 @@ export function SmartTagSheet({ pet, onClose }: SmartTagSheetProps) {
                       ringingPetId={isRinging ? pet.id : null}
                       height={210}
                     />
+
+                    {/* Open Full-Screen Find My Map & Directions */}
+                    <SpringPressable
+                      onPress={() => {
+                        triggerHaptic('selection');
+                        onClose();
+                        router.push({
+                          pathname: '/safety/pet-map',
+                          params: { petId: pet.id },
+                        });
+                      }}
+                      style={[
+                        styles.ringBtn,
+                        {
+                          backgroundColor: PawlyColors.primary,
+                          borderColor: PawlyColors.primaryPressed,
+                        },
+                      ]}
+                    >
+                      <Navigation size={18} color="#FFFFFF" />
+                      <Text style={[styles.ringTitle, { color: '#FFFFFF' }]}>
+                        Find My Map & Directions
+                      </Text>
+                    </SpringPressable>
 
                     {/* Ring Smart Tag Chime Option */}
                     <SpringPressable
